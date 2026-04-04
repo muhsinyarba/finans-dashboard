@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Editör
+.vscode/
+*.swp
+*~
+
+# Geçici yedekler
+*.bak
+*_v[0-9]*.html
