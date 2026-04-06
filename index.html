@@ -3,10 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Kişisel finansal kontrol paneli — borsa, portföy, gelir/gider takibi">
-<meta name="theme-color" content="#0d1117">
-<meta name="robots" content="noindex, nofollow">
-<title>💹 Finansal Kontrol Paneli</title>
+<title>💹 Finansal Kontrol Paneli v22</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh;display:flex;flex-direction:column}
@@ -287,13 +284,14 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
         <div>
           <div style="font-weight:700;font-size:14px">💼 Anlık Portföy</div>
-          <div style="font-size:11px;color:#8b949e;margin-top:2px">Yahoo Finance / BIST — ~15dk gecikme</div>
+          <div style="font-size:11px;color:#8b949e;margin-top:2px">Yahoo Finance / BIST / AI Web Araması — ~15dk gecikme</div>
         </div>
         <span id="pf-guncelleme" style="font-size:10px;color:#8b949e"></span>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn btn-secondary btn-sm" onclick="fetchAndRenderPortfoy()" style="flex:1;min-width:120px">↻ Otomatik Güncelle</button>
+        <button class="btn btn-secondary btn-sm" onclick="fetchAndRenderPortfoy()" style="flex:1;min-width:120px" title="Proxy → AI Web Araması sırasıyla denenir">↻ Otomatik Güncelle</button>
         <button class="btn btn-secondary btn-sm" style="flex:1;min-width:120px;background:#1f3a5f;color:#58a6ff;border:1px solid #1f6feb" onclick="openManuelFiyatModal()">✏️ Manuel Güncelle</button>
+        <button class="btn btn-secondary btn-sm" style="flex:1;min-width:110px;background:#1a1a2e;color:#a371f7;border:1px solid #6e40c9" onclick="fetchAllViaAI()" title="AI web araması ile fiyat çeker">🤖 AI Güncelle</button>
         <button class="btn btn-secondary btn-sm" style="background:#1a2010;color:#3fb950;border:1px solid #238636;font-size:11px" onclick="testFiyatKaynaklari()" title="Kaynak testi">🔬</button>
         <button class="btn btn-primary btn-sm" onclick="switchTab('veri-giris');switchDE('borsa-de')" style="flex:1;min-width:100px">+ İşlem Ekle</button>
       </div>
@@ -358,6 +356,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button class="btn btn-secondary btn-sm" onclick="fetchLivePrices()" style="flex:1;min-width:130px">↻ Otomatik Güncelle</button>
             <button class="btn btn-secondary btn-sm" style="flex:1;min-width:130px;background:#1f3a5f;color:#58a6ff;border:1px solid #1f6feb" onclick="openManuelFiyatModal()">✏️ Manuel Güncelle</button>
+            <button class="btn btn-secondary btn-sm" style="flex:1;min-width:110px;background:#1a1a2e;color:#a371f7;border:1px solid #6e40c9" onclick="fetchAllViaAI()">🤖 AI Güncelle</button>
           </div>
         </div>
       <!-- Portföy özet satırı -->
@@ -845,6 +844,60 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 
 <!-- Gelir Ekle Modal -->
 
+<!-- Gelir Güncelle Modal -->
+<div id="gelir-guncelle-modal" class="modal-overlay" style="display:none" onclick="closeIfOverlay(event,'gelir-guncelle-modal')">
+  <div class="modal-box">
+    <div class="modal-title">✏️ Gelir Güncelle</div>
+    <div class="form-row">
+      <label class="form-label">Kalem Adı *</label>
+      <input type="text" id="gg-kalem" placeholder="MAAŞ M, Kira...">
+    </div>
+    <div class="form-row">
+      <label class="form-label">Tutar (₺) *</label>
+      <input type="number" id="gg-tutar" placeholder="0.00">
+    </div>
+    <div class="form-row" style="align-items:center;gap:8px">
+      <label class="form-label" style="margin:0">Tür</label>
+      <select id="gg-tip" style="background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:4px 8px;font-size:13px">
+        <option value="diger">Diğer Gelir</option>
+        <option value="fon">💜 Fon Geliri (kara dahil)</option>
+        <option value="temettu">🟡 Temettü</option>
+        <option value="kira">🏠 Kira</option>
+        <option value="maas">💼 Maaş</option>
+      </select>
+    </div>
+    <input type="hidden" id="gg-idx">
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal('gelir-guncelle-modal')">İptal</button>
+      <button class="btn btn-primary" onclick="saveGelirGuncelle()">Güncelle</button>
+    </div>
+  </div>
+</div>
+
+<!-- Gider Güncelle Modal -->
+<div id="gider-guncelle-modal" class="modal-overlay" style="display:none" onclick="closeIfOverlay(event,'gider-guncelle-modal')">
+  <div class="modal-box">
+    <div class="modal-title">✏️ Gider Güncelle</div>
+    <div class="form-row">
+      <label class="form-label">Gider Türü *</label>
+      <input type="text" id="gd-tur" placeholder="Elektrik, Kira...">
+    </div>
+    <div class="form-row">
+      <label class="form-label">Tutar (₺) *</label>
+      <input type="number" id="gd-ode" placeholder="0">
+    </div>
+    <div class="form-row">
+      <label class="form-label">Ödeme Günü</label>
+      <input type="number" id="gd-gun" placeholder="1-31" min="1" max="31">
+    </div>
+    <input type="hidden" id="gd-idx">
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal('gider-guncelle-modal')">İptal</button>
+      <button class="btn btn-primary" onclick="saveGiderGuncelle()">Güncelle</button>
+    </div>
+  </div>
+</div>
+
 <!-- Ayarlar Modal -->
 <div id="ayarlar-modal" class="modal-overlay" style="display:none" onclick="closeIfOverlay(event,'ayarlar-modal')">
   <div class="modal-box">
@@ -890,17 +943,12 @@ const MONTHS_TR = ["","Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz"
 const YEARS = [2021,2022,2023,2024,2025,2026];
 
 let state = {
-  trades: [{"tarih": "2026-01-01", "alis": 410538.72, "satis": null, "hisse": "AGROT", "kar": null, "kom": 141.8247, "lot": 110064, "alisFiy": 3.73, "satisFiy": null, "maliyet": 410680.5447, "birimMaliyet": 3.731289}, {"tarih": "2026-01-01", "alis": 100641.36, "satis": null, "hisse": "SOKM", "kar": null, "kom": 34.7676, "lot": 1734, "alisFiy": 58.04, "satisFiy": null, "maliyet": 100676.1276, "birimMaliyet": 58.060051}, {"tarih": "2026-01-01", "alis": 330000.0, "satis": null, "hisse": "FROTO", "kar": null, "kom": 114.0018, "lot": 3000, "alisFiy": 110.0, "satisFiy": null, "maliyet": 330114.0018, "birimMaliyet": 110.038001}, {"tarih": "2026-01-01", "alis": 282285.85, "satis": null, "hisse": "ENERY", "kar": null, "kom": 97.5185, "lot": 30191, "alisFiy": 9.35, "satisFiy": null, "maliyet": 282383.3685, "birimMaliyet": 9.35323}, {"tarih": "2026-01-01", "alis": 200000.0, "satis": null, "hisse": "YKBNK", "kar": null, "kom": 69.092, "lot": 5000, "alisFiy": 40.0, "satisFiy": null, "maliyet": 200069.092, "birimMaliyet": 40.013818}, {"tarih": "2026-01-01", "alis": 148000.0, "satis": null, "hisse": "GARAN", "kar": null, "kom": 51.1281, "lot": 1000, "alisFiy": 148.0, "satisFiy": null, "maliyet": 148051.1281, "birimMaliyet": 148.051128}, {"tarih": "2026-01-01", "alis": 360760.4, "satis": null, "hisse": "GESAN", "kar": null, "kom": 124.6283, "lot": 5236, "alisFiy": 68.9, "satisFiy": null, "maliyet": 360885.0283, "birimMaliyet": 68.923802}, {"tarih": "2026-01-01", "alis": 350785.44, "satis": null, "hisse": "KAREL", "kar": null, "kom": 121.1823, "lot": 40044, "alisFiy": 8.76, "satisFiy": null, "maliyet": 350906.6223, "birimMaliyet": 8.763026}, {"tarih": "2026-01-01", "alis": 307250.0, "satis": null, "hisse": "THYAO", "kar": null, "kom": 106.1426, "lot": 1000, "alisFiy": 307.25, "satisFiy": null, "maliyet": 307356.1426, "birimMaliyet": 307.356143}, {"tarih": "2026-01-01", "alis": 170300.0, "satis": null, "hisse": "TUKAS", "kar": null, "kom": 58.8318, "lot": 65000, "alisFiy": 2.62, "satisFiy": null, "maliyet": 170358.8318, "birimMaliyet": 2.620905}, {"tarih": "2026-01-01", "alis": 179800.0, "satis": null, "hisse": "SAHOL", "kar": null, "kom": 62.1137, "lot": 2000, "alisFiy": 89.9, "satisFiy": null, "maliyet": 179862.1137, "birimMaliyet": 89.931057}, {"tarih": "2026-01-01", "alis": 90100.0, "satis": null, "hisse": "ALARK", "kar": null, "kom": 31.1259, "lot": 1000, "alisFiy": 90.1, "satisFiy": null, "maliyet": 90131.1259, "birimMaliyet": 90.131126}, {"tarih": "2026-01-01", "alis": 137946.24, "satis": null, "hisse": "BLUME", "kar": null, "kom": 47.6549, "lot": 2592, "alisFiy": 53.22, "satisFiy": null, "maliyet": 137993.8949, "birimMaliyet": 53.238385}, {"tarih": "2026-01-01", "alis": 80000.0, "satis": null, "hisse": "PAHOL", "kar": null, "kom": 27.6368, "lot": 50000, "alisFiy": 1.6, "satisFiy": null, "maliyet": 80027.6368, "birimMaliyet": 1.600553}, {"tarih": "2026-01-01", "alis": 129903.95, "satis": null, "hisse": "SASA", "kar": null, "kom": 44.8766, "lot": 32395, "alisFiy": 4.01, "satisFiy": null, "maliyet": 129948.8266, "birimMaliyet": 4.011385}, {"tarih": "2026-01-01", "alis": 38806.5, "satis": null, "hisse": "KCHOL", "kar": null, "kom": 13.4061, "lot": 205, "alisFiy": 189.3, "satisFiy": null, "maliyet": 38819.9061, "birimMaliyet": 189.365396}, {"tarih": "2026-01-01", "alis": 124906.08, "satis": null, "hisse": "MIATK", "kar": null, "kom": 43.1501, "lot": 3246, "alisFiy": 38.48, "satisFiy": null, "maliyet": 124949.2301, "birimMaliyet": 38.493293}, {"tarih": "2026-01-01", "alis": 63600.0, "satis": null, "hisse": "BORSK", "kar": null, "kom": 21.9713, "lot": 10000, "alisFiy": 6.36, "satisFiy": null, "maliyet": 63621.9713, "birimMaliyet": 6.362197}, {"tarih": "2026-01-01", "alis": 21630.0, "satis": null, "hisse": "VSNMD", "kar": null, "kom": 7.4723, "lot": 100, "alisFiy": 216.3, "satisFiy": null, "maliyet": 21637.4723, "birimMaliyet": 216.374723}, {"tarih": "2026-01-01", "alis": 2196.0, "satis": null, "hisse": "KOTON", "kar": null, "kom": 0.7586, "lot": 72, "alisFiy": 30.5, "satisFiy": null, "maliyet": 2196.7586, "birimMaliyet": 30.510536},{"tarih":"2026-01-02","alis":null,"satis":136008.4,"hisse":"TUKAS","kar":-2026.7,"kom":47.0},{"tarih":"2026-01-05","alis":64272.2,"satis":null,"hisse":"TUKAS","kar":null,"kom":22.2},{"tarih":"2026-01-05","alis":51217.7,"satis":null,"hisse":"TUKAS","kar":null,"kom":17.7},{"tarih":"2026-01-06","alis":null,"satis":117793.3,"hisse":"TUKAS","kar":2303.4,"kom":40.7},{"tarih":"2026-01-07","alis":49844.3,"satis":null,"hisse":"BORSK","kar":null,"kom":17.2},{"tarih":"2026-01-07","alis":11186.5,"satis":null,"hisse":"MIATK","kar":null,"kom":3.9},{"tarih":"2026-01-08","alis":63521.9,"satis":null,"hisse":"TUKAS","kar":null,"kom":21.9},{"tarih":"2026-01-08","alis":13583.1,"satis":null,"hisse":"MIATK","kar":null,"kom":4.7},{"tarih":"2026-01-09","alis":null,"satis":65477.4,"hisse":"TUKAS","kar":1955.4,"kom":22.6},{"tarih":"2026-01-09","alis":65692.9,"satis":null,"hisse":"ENERY","kar":null,"kom":22.7},{"tarih":"2026-01-13","alis":87.8,"satis":null,"hisse":"BLUME","kar":null,"kom":0.03},{"tarih":"2026-01-16","alis":30004.0,"satis":null,"hisse":"ENERY","kar":null,"kom":10.4},{"tarih":"2026-01-19","alis":2964.5,"satis":null,"hisse":"BLUME","kar":null,"kom":19.6},{"tarih":"2026-01-19","alis":null,"satis":1751694.7,"hisse":"THYAO","kar":124022.5,"kom":605.3},{"tarih":"2026-01-19","alis":null,"satis":287144.5,"hisse":"BORSK","kar":8664.4,"kom":99.2},{"tarih":"2026-01-19","alis":190065.6,"satis":null,"hisse":"GEREL","kar":null,"kom":65.6},{"tarih":"2026-01-20","alis":187864.9,"satis":null,"hisse":"SAHOL","kar":null,"kom":64.9},{"tarih":"2026-01-20","alis":194567.2,"satis":null,"hisse":"SİSE","kar":null,"kom":67.2},{"tarih":"2026-01-20","alis":147050.8,"satis":null,"hisse":"THYAO","kar":null,"kom":50.8},{"tarih":"2026-01-21","alis":53802.6,"satis":null,"hisse":"BLUME","kar":null,"kom":18.6},{"tarih":"2026-01-21","alis":145550.3,"satis":null,"hisse":"THYAO","kar":null,"kom":50.3},{"tarih":"2026-01-21","alis":88030.4,"satis":null,"hisse":"KAREL","kar":null,"kom":30.4},{"tarih":"2026-01-21","alis":218075.3,"satis":null,"hisse":"TUPRS","kar":null,"kom":75.3},{"tarih":"2026-01-22","alis":146050.4,"satis":153946.8,"hisse":"ASTOR","kar":7896.4,"kom":103.6},{"tarih":"2026-01-22","alis":null,"satis":299896.4,"hisse":"THYAO","kar":7295.3,"kom":103.6},{"tarih":"2026-01-22","alis":null,"satis":90468.7,"hisse":"KAREL","kar":2438.3,"kom":31.3},{"tarih":"2026-01-22","alis":null,"satis":225921.9,"hisse":"TUPRS","kar":7846.6,"kom":78.1},{"tarih":"2026-01-22","alis":null,"satis":98183.7,"hisse":"ENERY","kar":2468.5,"kom":33.9},{"tarih":"2026-01-23","alis":null,"satis":193933.0,"hisse":"SAHOL","kar":6068.1,"kom":67.0},{"tarih":"2026-01-23","alis":null,"satis":191034.0,"hisse":"GEREL","kar":968.3,"kom":66.0},{"tarih":"2026-01-26","alis":null,"satis":25869.4,"hisse":"MIATK","kar":1099.0,"kom":8.9},{"tarih":"2026-01-26","alis":32511.2,"satis":null,"hisse":"AGROT","kar":null,"kom":11.2},{"tarih":"2026-01-27","alis":93782.4,"satis":null,"hisse":"GEREL","kar":null,"kom":32.4},{"tarih":"2026-01-27","alis":224077.4,"satis":null,"hisse":"TUPRS","kar":null,"kom":77.4},{"tarih":"2026-01-27","alis":589203.5,"satis":null,"hisse":"THYAO","kar":null,"kom":203.5},{"tarih":"2026-01-28","alis":null,"satis":205928.8,"hisse":"SİSE","kar":11361.6,"kom":71.2},{"tarih":"2026-01-28","alis":null,"satis":231919.9,"hisse":"TUPRS","kar":7842.5,"kom":80.1},{"tarih":"2026-01-28","alis":null,"satis":599792.7,"hisse":"THYAO","kar":10589.2,"kom":207.3},{"tarih":"2026-01-28","alis":94032.5,"satis":null,"hisse":"GEREL","kar":null,"kom":32.5},{"tarih":"2026-01-28","alis":302604.5,"satis":null,"hisse":"MIATK","kar":null,"kom":104.5},{"tarih":"2026-01-29","alis":185414.0,"satis":null,"hisse":"GEREL","kar":null,"kom":64.0},{"tarih":"2026-01-30","alis":123842.8,"satis":null,"hisse":"BORSK","kar":null,"kom":42.8},{"tarih":"2026-02-02","alis":227078.4,"satis":null,"hisse":"TUPRS","kar":null,"kom":78.4},{"tarih":"2026-02-03","alis":182563.0,"satis":null,"hisse":"MIATK","kar":null,"kom":63.0},{"tarih":"2026-02-03","alis":97333.6,"satis":null,"hisse":"ENERY","kar":null,"kom":33.6},{"tarih":"2026-02-04","alis":null,"satis":101964.8,"hisse":"ENERY","kar":4631.1,"kom":35.2},{"tarih":"2026-02-05","alis":1150.0,"satis":null,"hisse":"NETCD","kar":null,"kom":null},{"tarih":"2026-02-05","alis":120041.5,"satis":null,"hisse":"GLDTRF","kar":null,"kom":41.5},{"tarih":"2026-02-05","alis":97833.8,"satis":null,"hisse":"ENERY","kar":null,"kom":33.8},{"tarih":"2026-02-05","alis":156053.9,"satis":null,"hisse":"GARAN","kar":null,"kom":53.9},{"tarih":"2026-02-05","alis":288099.5,"satis":null,"hisse":"ASELS","kar":null,"kom":99.5},{"tarih":"2026-02-05","alis":72024.9,"satis":null,"hisse":"GMSTRF","kar":null,"kom":24.9},{"tarih":"2026-02-06","alis":212347.3,"satis":null,"hisse":"ENERY","kar":null,"kom":73.3},{"tarih":"2026-02-06","alis":774.0,"satis":null,"hisse":"AKHAN","kar":null,"kom":null},{"tarih":"2026-02-06","alis":null,"satis":120958.2,"hisse":"GLDTRF","kar":916.7,"kom":41.8},{"tarih":"2026-02-06","alis":62021.4,"satis":null,"hisse":"SOKM","kar":null,"kom":21.4},{"tarih":"2026-02-06","alis":55889.3,"satis":null,"hisse":"GARAN","kar":null,"kom":19.3},{"tarih":"2026-02-09","alis":null,"satis":392864.2,"hisse":"GEREL","kar":19635.3,"kom":135.8},{"tarih":"2026-02-09","alis":null,"satis":73574.6,"hisse":"GMSTRF","kar":1549.7,"kom":25.4},{"tarih":"2026-02-10","alis":null,"satis":129955.1,"hisse":"BORSK","kar":6112.3,"kom":44.9},{"tarih":"2026-02-10","alis":null,"satis":65277.4,"hisse":"SOKM","kar":3256.0,"kom":22.6},{"tarih":"2026-02-10","alis":214073.9,"satis":null,"hisse":"TUPRS","kar":null,"kom":73.9},{"tarih":"2026-02-10","alis":309106.7,"satis":null,"hisse":"GARAN","kar":null,"kom":106.7},{"tarih":"2026-02-11","alis":null,"satis":1850.0,"hisse":"NETCD","kar":700.0,"kom":null},{"tarih":"2026-02-11","alis":153363.5,"satis":null,"hisse":"ENERY","kar":null,"kom":53.0},{"tarih":"2026-02-12","alis":null,"satis":1105.9,"hisse":"AKHAN","kar":331.9,"kom":null},{"tarih":"2026-02-12","alis":null,"satis":549120.2,"hisse":"GARAN","kar":28070.3,"kom":189.8},{"tarih":"2026-02-12","alis":null,"satis":301395.8,"hisse":"ASELS","kar":13296.4,"kom":104.2},{"tarih":"2026-02-13","alis":519820.4,"satis":null,"hisse":"MIATK","kar":34652.8,"kom":179.6},{"tarih":"2026-02-16","alis":684236.3,"satis":null,"hisse":"GMSTRF","kar":null,"kom":236.3},{"tarih":"2026-02-16","alis":160055.3,"satis":null,"hisse":"GARAN","kar":null,"kom":55.3},{"tarih":"2026-02-16","alis":301104.0,"satis":null,"hisse":"ASELS","kar":null,"kom":104.0},{"tarih":"2026-02-16","alis":209072.2,"satis":null,"hisse":"YKBNK","kar":null,"kom":72.2},{"tarih":"2026-02-18","alis":null,"satis":485272.3,"hisse":"ENERY","kar":21727.7,"kom":167.7},{"tarih":"2026-02-18","alis":null,"satis":217924.7,"hisse":"YKBNK","kar":8852.5,"kom":75.3},{"tarih":"2026-02-18","alis":null,"satis":689761.6,"hisse":"GMSTRF","kar":5525.3,"kom":238.4},{"tarih":"2026-02-18","alis":null,"satis":311892.2,"hisse":"ASELS","kar":10788.2,"kom":107.8},{"tarih":"2026-02-19","alis":null,"satis":453425.3,"hisse":"TUPRS","kar":10718.4,"kom":156.7},{"tarih":"2026-02-19","alis":155053.5,"satis":null,"hisse":"GARAN","kar":null,"kom":53.5},{"tarih":"2026-02-19","alis":155053.5,"satis":null,"hisse":"AGROT","kar":null,"kom":53.5},{"tarih":"2026-02-19","alis":94032.5,"satis":null,"hisse":"KAREL","kar":null,"kom":32.5},{"tarih":"2026-02-19","alis":81828.3,"satis":null,"hisse":"YKBNK","kar":null,"kom":28.3},{"tarih":"2026-02-19","alis":135046.6,"satis":null,"hisse":"TUKAS","kar":null,"kom":46.6},{"tarih":"2026-02-19","alis":80027.6,"satis":null,"hisse":"PAHOL","kar":null,"kom":27.6},{"tarih":"2026-02-19","alis":114039.4,"satis":null,"hisse":"MIATK","kar":null,"kom":39.4},{"tarih":"2026-02-20","alis":77026.6,"satis":null,"hisse":"GARAN","kar":null,"kom":26.6},{"tarih":"2026-02-20","alis":null,"satis":95966.8,"hisse":"KAREL","kar":1934.4,"kom":33.2},{"tarih":"2026-02-23","alis":null,"satis":87169.9,"hisse":"YKBNK","kar":5341.6,"kom":30.1},{"tarih":"2026-02-23","alis":154553.4,"satis":null,"hisse":"ASELS","kar":null,"kom":53.4},{"tarih":"2026-02-24","alis":111038.3,"satis":null,"hisse":"TUPRS","kar":null,"kom":38.3},{"tarih":"2026-02-24","alis":155053.5,"satis":null,"hisse":"THYAO","kar":null,"kom":53.5},{"tarih":"2026-02-24","alis":153052.9,"satis":null,"hisse":"ASELS","kar":null,"kom":52.9},{"tarih":"2026-02-24","alis":98434.0,"satis":null,"hisse":"ENERY","kar":null,"kom":34.0},{"tarih":"2026-02-24","alis":63521.9,"satis":null,"hisse":"BORSK","kar":null,"kom":21.9},{"tarih":"2026-02-25","alis":109037.7,"satis":null,"hisse":"TUPRS","kar":null,"kom":37.7},{"tarih":"2026-02-25","alis":191066.0,"satis":null,"hisse":"ENERY","kar":null,"kom":66.0},{"tarih":"2026-02-25","alis":184563.7,"satis":null,"hisse":"MIATK","kar":null,"kom":63.7},{"tarih":"2026-02-25","alis":96451.3,"satis":null,"hisse":"BIMAS","kar":null,"kom":33.3},{"tarih":"2026-02-26","alis":201669.6,"satis":null,"hisse":"BIMAS","kar":null,"kom":69.6},{"tarih":"2026-02-26","alis":440.0,"satis":null,"hisse":"EMPAE","kar":null,"kom":null},{"tarih":"2026-02-26","alis":null,"satis":407359.2,"hisse":"GARAN","kar":15223.8,"kom":140.8},{"tarih":"2026-02-27","alis":null,"satis":314891.2,"hisse":"ASELS","kar":7284.9,"kom":108.8},{"tarih":"2026-02-27","alis":367290.8,"satis":null,"hisse":"BIMAS","kar":null,"kom":126.8},{"tarih":"2026-02-27","alis":38319.2,"satis":null,"hisse":"TUPRS","kar":null,"kom":13.2},{"tarih":"2026-02-27","alis":63021.8,"satis":null,"hisse":"SOKM","kar":null,"kom":21.8},{"tarih":"2026-02-27","alis":114039.4,"satis":null,"hisse":"FROTO","kar":null,"kom":39.4},{"tarih":"2026-02-27","alis":152052.5,"satis":null,"hisse":"THYAO","kar":null,"kom":52.5},{"tarih":"2026-03-02","alis":null,"satis":299896.4,"hisse":"ENERY","kar":10396.4,"kom":103.6},{"tarih":"2026-03-02","alis":null,"satis":679765.1,"hisse":"BIMAS","kar":14353.3,"kom":234.9},{"tarih":"2026-03-02","alis":200069.1,"satis":null,"hisse":"YKBNK","kar":null,"kom":69.1},{"tarih":"2026-03-02","alis":148051.1,"satis":null,"hisse":"GARAN","kar":null,"kom":51.1},{"tarih":"2026-03-03","alis":96033.2,"satis":null,"hisse":"ENERY","kar":null,"kom":33.2},{"tarih":"2026-03-03","alis":95433.0,"satis":null,"hisse":"ENERY","kar":null,"kom":33.0},{"tarih":"2026-03-03","alis":110038.0,"satis":null,"hisse":"FROTO","kar":null,"kom":38.0},{"tarih":"2026-03-03","alis":335115.7,"satis":null,"hisse":"BIMAS","kar":null,"kom":115.7},{"tarih":"2026-03-05","alis":null,"satis":779.2,"hisse":"EMPAE","kar":339.2,"kom":null},{"tarih":"2026-03-06","alis":633.4,"satis":null,"hisse":"SVGYO","kar":null,"kom":null},{"tarih":"2026-03-06","alis":1958.0,"satis":null,"hisse":"GENKM","kar":null,"kom":null},{"tarih":"2026-03-06","alis":null,"satis":306434.1,"hisse":"TUPRS","kar":48038.9,"kom":105.9},{"tarih":"2026-03-06","alis":134546.5,"satis":null,"hisse":"KAREL","kar":null,"kom":46.4},{"tarih":"2026-03-06","alis":63021.8,"satis":null,"hisse":"BIMAS","kar":null,"kom":21.8},{"tarih":"2026-03-06","alis":91031.4,"satis":null,"hisse":"SAHOL","kar":null,"kom":31.4},{"tarih":"2026-03-10","alis":650.7,"satis":null,"hisse":"LXGYO","kar":null,"kom":null},{"tarih":"2026-03-11","alis":800.0,"satis":null,"hisse":"MCARD","kar":null,"kom":null},{"tarih":"2026-03-11","alis":null,"satis":418055.5,"hisse":"BIMAS","kar":19918.0,"kom":144.5},{"tarih":"2026-03-11","alis":38963.5,"satis":null,"hisse":"KCHOL","kar":null,"kom":13.5},{"tarih":"2026-03-12","alis":null,"satis":3152.4,"hisse":"GENKM","kar":1194.4,"kom":null},{"tarih":"2026-03-12","alis":null,"satis":1017.9,"hisse":"SVGYO","kar":384.5,"kom":null},{"tarih":"2026-03-12","alis":null,"satis":331885.3,"hisse":"MIATK","kar":33282.2,"kom":114.7},{"tarih":"2026-03-12","alis":174560.3,"satis":null,"hisse":"KAREL","kar":null,"kom":60.3},{"tarih":"2026-03-13","alis":90031.1,"satis":null,"hisse":"ALARK","kar":null,"kom":31.1},{"tarih":"2026-03-13","alis":391635.2,"satis":null,"hisse":"MIATK","kar":null,"kom":135.2},{"tarih":"2026-03-13","alis":54268.7,"satis":null,"hisse":"FROTO","kar":null,"kom":18.7},{"tarih":"2026-03-16","alis":null,"satis":918.0,"hisse":"LXGYO","kar":267.3,"kom":null},{"tarih":"2026-03-16","alis":88930.7,"satis":null,"hisse":"ENERY","kar":null,"kom":30.7},{"tarih":"2026-03-16","alis":39209.1,"satis":null,"hisse":"SOKM","kar":null,"kom":13.5},{"tarih":"2026-03-17","alis":null,"satis":1287.0,"hisse":"MCARD","kar":487.0,"kom":null},{"tarih":"2026-03-18","alis":null,"satis":null,"hisse":"FROTO","kar":7333.0,"kom":null},{"tarih":"2026-03-18","alis":7427.6,"satis":null,"hisse":"BIMAS","kar":null,"kom":2.6},{"tarih":"2026-03-19","alis":null,"satis":397862.5,"hisse":"MIATK","kar":6227.3,"kom":137.5},{"tarih":"2026-03-23","alis":51517.8,"satis":null,"hisse":"FROTO","kar":null,"kom":17.8},{"tarih":"2026-03-23","alis":40964.1,"satis":null,"hisse":"KAREL","kar":null,"kom":14.1},{"tarih":"2026-03-23","alis":41279.3,"satis":null,"hisse":"BIMAS","kar":null,"kom":14.3},{"tarih":"2026-03-24","alis":55774.3,"satis":null,"hisse":"KCHOL","kar":null,"kom":19.3},{"tarih":"2026-03-24","alis":67823.6,"satis":null,"hisse":"MIATK","kar":null,"kom":23.4},{"tarih":"2026-03-25","alis":35062.1,"satis":null,"hisse":"TUKAS","kar":null,"kom":12.1},{"tarih":"2026-03-25","alis":null,"satis":52152.0,"hisse":"BIMAS","kar":3445.2,"kom":18.0},{"tarih":"2026-03-25","alis":57019.7,"satis":null,"hisse":"MIATK","kar":null,"kom":19.7},{"tarih":"2026-03-26","alis":8344.9,"satis":null,"hisse":"SOKM","kar":null,"kom":2.9},{"tarih":"2026-03-27","alis":null,"satis":null,"hisse":"KCHOL","kar":2902.0,"kom":null}],
+  trades: [{"tarih":"2026-01-01","hisse":"AGROT","alis":410538.72,"satis":null,"kom":141.8247,"kar":null,"lot":110064,"alisFiy":3.73,"satisFiy":null,"maliyet":410680.5447,"birimMaliyet":3.7313},{"tarih":"2026-01-01","hisse":"ENERY","alis":282285.85,"satis":null,"kom":97.5185,"kar":null,"lot":30191,"alisFiy":9.35,"satisFiy":null,"maliyet":282383.3685,"birimMaliyet":9.3532},{"tarih":"2026-01-01","hisse":"YKBNK","alis":200000,"satis":null,"kom":69.092,"kar":null,"lot":5000,"alisFiy":40,"satisFiy":null,"maliyet":200069.092,"birimMaliyet":40.0138},{"tarih":"2026-01-01","hisse":"GARAN","alis":148000,"satis":null,"kom":51.1281,"kar":null,"lot":1000,"alisFiy":148,"satisFiy":null,"maliyet":148051.1281,"birimMaliyet":148.0511},{"tarih":"2026-01-01","hisse":"GESAN","alis":360760.4,"satis":null,"kom":124.6283,"kar":null,"lot":5236,"alisFiy":68.9,"satisFiy":null,"maliyet":360885.0283,"birimMaliyet":68.9238},{"tarih":"2026-01-01","hisse":"KAREL","alis":350785.44,"satis":null,"kom":121.1823,"kar":null,"lot":40044,"alisFiy":8.76,"satisFiy":null,"maliyet":350906.6223,"birimMaliyet":8.763},{"tarih":"2026-01-01","hisse":"THYAO","alis":307250,"satis":null,"kom":106.1426,"kar":null,"lot":1000,"alisFiy":307.25,"satisFiy":null,"maliyet":307356.1426,"birimMaliyet":307.3561},{"tarih":"2026-01-01","hisse":"TUKAS","alis":170300,"satis":null,"kom":58.8318,"kar":null,"lot":65000,"alisFiy":2.62,"satisFiy":null,"maliyet":170358.8318,"birimMaliyet":2.6209},{"tarih":"2026-01-01","hisse":"SAHOL","alis":179800,"satis":null,"kom":62.1137,"kar":null,"lot":2000,"alisFiy":89.9,"satisFiy":null,"maliyet":179862.1137,"birimMaliyet":89.9311},{"tarih":"2026-01-01","hisse":"ALARK","alis":90100,"satis":null,"kom":31.1259,"kar":null,"lot":1000,"alisFiy":90.1,"satisFiy":null,"maliyet":90131.1259,"birimMaliyet":90.1311},{"tarih":"2026-01-01","hisse":"BLUME","alis":137946.24,"satis":null,"kom":47.6549,"kar":null,"lot":2592,"alisFiy":53.22,"satisFiy":null,"maliyet":137993.8949,"birimMaliyet":53.2384},{"tarih":"2026-01-01","hisse":"PAHOL","alis":80000,"satis":null,"kom":27.6368,"kar":null,"lot":50000,"alisFiy":1.6,"satisFiy":null,"maliyet":80027.6368,"birimMaliyet":1.6006},{"tarih":"2026-01-01","hisse":"SASA","alis":129903.95,"satis":null,"kom":44.8766,"kar":null,"lot":32395,"alisFiy":4.01,"satisFiy":null,"maliyet":129948.8266,"birimMaliyet":4.0114},{"tarih":"2026-01-01","hisse":"KCHOL","alis":38806.5,"satis":null,"kom":13.4061,"kar":null,"lot":205,"alisFiy":189.3,"satisFiy":null,"maliyet":38819.9061,"birimMaliyet":189.3654},{"tarih":"2026-01-01","hisse":"MIATK","alis":124906.08,"satis":null,"kom":43.1501,"kar":null,"lot":3246,"alisFiy":38.48,"satisFiy":null,"maliyet":124949.2301,"birimMaliyet":38.4933},{"tarih":"2026-01-01","hisse":"BORSK","alis":63600,"satis":null,"kom":21.9713,"kar":null,"lot":10000,"alisFiy":6.36,"satisFiy":null,"maliyet":63621.9713,"birimMaliyet":6.3622},{"tarih":"2026-01-01","hisse":"VSNMD","alis":21630,"satis":null,"kom":7.4723,"kar":null,"lot":100,"alisFiy":216.3,"satisFiy":null,"maliyet":21637.4723,"birimMaliyet":216.3747},{"tarih":"2026-01-01","hisse":"KOTON","alis":2196,"satis":null,"kom":0.7586,"kar":null,"lot":72,"alisFiy":30.5,"satisFiy":null,"maliyet":2196.7586,"birimMaliyet":30.5105},{"tarih":"2026-01-02","hisse":"TUKAS","alis":null,"satis":136008.4,"kom":47,"kar":-2026.7,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-05","hisse":"TUKAS","alis":64272.2,"satis":null,"kom":22.2,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-05","hisse":"TUKAS","alis":51217.7,"satis":null,"kom":17.7,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-06","hisse":"TUKAS","alis":null,"satis":117793.3,"kom":40.7,"kar":2303.4,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-07","hisse":"BORSK","alis":49844.3,"satis":null,"kom":17.2,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-07","hisse":"MIATK","alis":11186.5,"satis":null,"kom":3.9,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-08","hisse":"TUKAS","alis":63521.9,"satis":null,"kom":21.9,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-08","hisse":"MIATK","alis":13583.1,"satis":null,"kom":4.7,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-09","hisse":"TUKAS","alis":null,"satis":65477.4,"kom":22.6,"kar":1955.4,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-09","hisse":"ENERY","alis":65692.9,"satis":null,"kom":22.7,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-13","hisse":"BLUME","alis":87.8,"satis":null,"kom":0.03,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-16","hisse":"ENERY","alis":30004,"satis":null,"kom":10.4,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-19","hisse":"BLUME","alis":2964.5,"satis":null,"kom":19.6,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-19","hisse":"THYAO","alis":null,"satis":1751694.7,"kom":605.3,"kar":124022.5,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-19","hisse":"BORSK","alis":null,"satis":287144.5,"kom":99.2,"kar":8664.4,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-19","hisse":"GEREL","alis":190065.6,"satis":null,"kom":65.6,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-20","hisse":"SAHOL","alis":187864.9,"satis":null,"kom":64.9,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-20","hisse":"SİSE","alis":194567.2,"satis":null,"kom":67.2,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-20","hisse":"THYAO","alis":147050.8,"satis":null,"kom":50.8,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-21","hisse":"BLUME","alis":53802.6,"satis":null,"kom":18.6,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-21","hisse":"THYAO","alis":145550.3,"satis":null,"kom":50.3,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-21","hisse":"KAREL","alis":88030.4,"satis":null,"kom":30.4,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-21","hisse":"TUPRS","alis":218075.3,"satis":null,"kom":75.3,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-22","hisse":"ASTOR","alis":146050.4,"satis":153946.8,"kom":103.6,"kar":7896.4,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-22","hisse":"THYAO","alis":null,"satis":299896.4,"kom":103.6,"kar":7295.3,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-22","hisse":"KAREL","alis":null,"satis":90468.7,"kom":31.3,"kar":2438.3,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-22","hisse":"TUPRS","alis":null,"satis":225921.9,"kom":78.1,"kar":7846.6,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-22","hisse":"ENERY","alis":null,"satis":98183.7,"kom":33.9,"kar":2468.5,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-23","hisse":"SAHOL","alis":null,"satis":193933,"kom":67,"kar":6068.1,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-23","hisse":"GEREL","alis":null,"satis":191034,"kom":66,"kar":968.3,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-26","hisse":"MIATK","alis":null,"satis":25869.4,"kom":8.9,"kar":1099,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-26","hisse":"AGROT","alis":32511.2,"satis":null,"kom":11.2,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-27","hisse":"GEREL","alis":93782.4,"satis":null,"kom":32.4,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-27","hisse":"TUPRS","alis":224077.4,"satis":null,"kom":77.4,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-27","hisse":"THYAO","alis":589203.5,"satis":null,"kom":203.5,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-28","hisse":"SİSE","alis":null,"satis":205928.8,"kom":71.2,"kar":11361.6,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-28","hisse":"TUPRS","alis":null,"satis":231919.9,"kom":80.1,"kar":7842.5,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-28","hisse":"THYAO","alis":null,"satis":599792.7,"kom":207.3,"kar":10589.2,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-28","hisse":"GEREL","alis":94032.5,"satis":null,"kom":32.5,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-28","hisse":"MIATK","alis":302604.5,"satis":null,"kom":104.5,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-29","hisse":"GEREL","alis":185414,"satis":null,"kom":64,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-01-30","hisse":"BORSK","alis":123842.8,"satis":null,"kom":42.8,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-02","hisse":"TUPRS","alis":227078.4,"satis":null,"kom":78.4,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-03","hisse":"MIATK","alis":182563,"satis":null,"kom":63,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-03","hisse":"ENERY","alis":97333.6,"satis":null,"kom":33.6,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-04","hisse":"ENERY","alis":null,"satis":101964.8,"kom":35.2,"kar":4631.1,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-05","hisse":"NETCD","alis":1150,"satis":null,"kom":null,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-05","hisse":"GLDTRF","alis":120041.5,"satis":null,"kom":41.5,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-05","hisse":"ENERY","alis":97833.8,"satis":null,"kom":33.8,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-05","hisse":"GARAN","alis":156053.9,"satis":null,"kom":53.9,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-05","hisse":"ASELS","alis":288099.5,"satis":null,"kom":99.5,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-05","hisse":"GMSTRF","alis":72024.9,"satis":null,"kom":24.9,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-06","hisse":"ENERY","alis":212347.3,"satis":null,"kom":73.3,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-06","hisse":"AKHAN","alis":774,"satis":null,"kom":null,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-06","hisse":"GLDTRF","alis":null,"satis":120958.2,"kom":41.8,"kar":916.7,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-06","hisse":"SOKM","alis":62021.4,"satis":null,"kom":21.4,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-06","hisse":"GARAN","alis":55889.3,"satis":null,"kom":19.3,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-09","hisse":"GEREL","alis":null,"satis":392864.2,"kom":135.8,"kar":19635.3,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-09","hisse":"GMSTRF","alis":null,"satis":73574.6,"kom":25.4,"kar":1549.7,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-10","hisse":"BORSK","alis":null,"satis":129955.1,"kom":44.9,"kar":6112.3,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-10","hisse":"SOKM","alis":null,"satis":65277.4,"kom":22.6,"kar":3256,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-10","hisse":"TUPRS","alis":214073.9,"satis":null,"kom":73.9,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-10","hisse":"GARAN","alis":309106.7,"satis":null,"kom":106.7,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-11","hisse":"NETCD","alis":null,"satis":1850,"kom":null,"kar":700,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-11","hisse":"ENERY","alis":153363.5,"satis":null,"kom":53,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-12","hisse":"AKHAN","alis":null,"satis":1105.9,"kom":null,"kar":331.9,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-12","hisse":"GARAN","alis":null,"satis":549120.2,"kom":189.8,"kar":28070.3,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-12","hisse":"ASELS","alis":null,"satis":301395.8,"kom":104.2,"kar":13296.4,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-13","hisse":"MIATK","alis":519820.4,"satis":null,"kom":179.6,"kar":34652.8,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-16","hisse":"GMSTRF","alis":684236.3,"satis":null,"kom":236.3,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-16","hisse":"GARAN","alis":160055.3,"satis":null,"kom":55.3,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-16","hisse":"ASELS","alis":301104,"satis":null,"kom":104,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-16","hisse":"YKBNK","alis":209072.2,"satis":null,"kom":72.2,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-18","hisse":"ENERY","alis":null,"satis":485272.3,"kom":167.7,"kar":21727.7,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-18","hisse":"YKBNK","alis":null,"satis":217924.7,"kom":75.3,"kar":8852.5,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-18","hisse":"GMSTRF","alis":null,"satis":689761.6,"kom":238.4,"kar":5525.3,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-18","hisse":"ASELS","alis":null,"satis":311892.2,"kom":107.8,"kar":10788.2,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-19","hisse":"TUPRS","alis":null,"satis":453425.3,"kom":156.7,"kar":10718.4,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-19","hisse":"GARAN","alis":155053.5,"satis":null,"kom":53.5,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-19","hisse":"AGROT","alis":155053.5,"satis":null,"kom":53.5,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-19","hisse":"KAREL","alis":94032.5,"satis":null,"kom":32.5,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-19","hisse":"YKBNK","alis":81828.3,"satis":null,"kom":28.3,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-19","hisse":"TUKAS","alis":135046.6,"satis":null,"kom":46.6,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-19","hisse":"PAHOL","alis":80027.6,"satis":null,"kom":27.6,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-19","hisse":"MIATK","alis":114039.4,"satis":null,"kom":39.4,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-20","hisse":"GARAN","alis":77026.6,"satis":null,"kom":26.6,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-20","hisse":"KAREL","alis":null,"satis":95966.8,"kom":33.2,"kar":1934.4,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-23","hisse":"YKBNK","alis":null,"satis":87169.9,"kom":30.1,"kar":5341.6,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-23","hisse":"ASELS","alis":154553.4,"satis":null,"kom":53.4,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-24","hisse":"TUPRS","alis":111038.3,"satis":null,"kom":38.3,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-24","hisse":"THYAO","alis":155053.5,"satis":null,"kom":53.5,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-24","hisse":"ASELS","alis":153052.9,"satis":null,"kom":52.9,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-24","hisse":"ENERY","alis":98434,"satis":null,"kom":34,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-24","hisse":"BORSK","alis":63521.9,"satis":null,"kom":21.9,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-25","hisse":"TUPRS","alis":109037.7,"satis":null,"kom":37.7,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-25","hisse":"ENERY","alis":191066,"satis":null,"kom":66,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-25","hisse":"MIATK","alis":184563.7,"satis":null,"kom":63.7,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-25","hisse":"BIMAS","alis":96451.3,"satis":null,"kom":33.3,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-26","hisse":"BIMAS","alis":201669.6,"satis":null,"kom":69.6,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-26","hisse":"EMPAE","alis":440,"satis":null,"kom":null,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-26","hisse":"GARAN","alis":null,"satis":407359.2,"kom":140.8,"kar":15223.8,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-27","hisse":"ASELS","alis":null,"satis":314891.2,"kom":108.8,"kar":7284.9,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-27","hisse":"BIMAS","alis":367290.8,"satis":null,"kom":126.8,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-27","hisse":"TUPRS","alis":38319.2,"satis":null,"kom":13.2,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-27","hisse":"SOKM","alis":63000,"satis":null,"kom":21.764,"kar":null,"lot":1000,"alisFiy":63,"satisFiy":null,"maliyet":63021.764,"birimMaliyet":63.0218},{"tarih":"2026-02-27","hisse":"THYAO","alis":152052.5,"satis":null,"kom":52.5,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-02-27","hisse":"FROTO","alis":114000,"satis":null,"kom":39.3824,"kar":null,"lot":1000,"alisFiy":114,"satisFiy":null,"maliyet":114039.3824,"birimMaliyet":114.0394},{"tarih":"2026-03-02","hisse":"ENERY","alis":null,"satis":299896.4,"kom":103.6,"kar":10396.4,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-02","hisse":"BIMAS","alis":null,"satis":679765.1,"kom":234.9,"kar":14353.3,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-02","hisse":"BORSK","alis":63621.97,"satis":66600,"kom":23.0076,"kar":2955.0224,"lot":10000,"alisFiy":null,"satisFiy":6.66,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-02","hisse":"GARAN","alis":148051.1,"satis":null,"kom":51.1,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-03","hisse":"ENERY","alis":96033.2,"satis":null,"kom":33.2,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-03","hisse":"ENERY","alis":95433,"satis":null,"kom":33,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-03","hisse":"BIMAS","alis":335115.7,"satis":null,"kom":115.7,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-03","hisse":"FROTO","alis":110000,"satis":null,"kom":38.0006,"kar":null,"lot":1000,"alisFiy":110,"satisFiy":null,"maliyet":110038.0006,"birimMaliyet":110.038},{"tarih":"2026-03-05","hisse":"EMPAE","alis":null,"satis":779.2,"kom":null,"kar":339.2,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-06","hisse":"SVGYO","alis":633.4,"satis":null,"kom":null,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-06","hisse":"GENKM","alis":1958,"satis":null,"kom":null,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-06","hisse":"TUPRS","alis":null,"satis":306434.1,"kom":105.9,"kar":48038.9,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-06","hisse":"KAREL","alis":134546.5,"satis":null,"kom":46.4,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-06","hisse":"BIMAS","alis":63021.8,"satis":null,"kom":21.8,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-06","hisse":"SAHOL","alis":91031.4,"satis":null,"kom":31.4,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-06","hisse":"PAHOL","alis":819.5,"satis":null,"kom":0.2831,"kar":null,"lot":550,"alisFiy":1.49,"satisFiy":null,"maliyet":819.7831,"birimMaliyet":1.4905},{"tarih":"2026-03-06","hisse":"PAHOL","alis":43.4,"satis":null,"kom":0.015,"kar":null,"lot":28,"alisFiy":1.55,"satisFiy":null,"maliyet":43.415,"birimMaliyet":1.5505},{"tarih":"2026-03-10","hisse":"LXGYO","alis":650.7,"satis":null,"kom":null,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-11","hisse":"MCARD","alis":800,"satis":null,"kom":null,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-11","hisse":"BIMAS","alis":null,"satis":418055.5,"kom":144.5,"kar":19918,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-11","hisse":"KCHOL","alis":38963.5,"satis":null,"kom":13.5,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-12","hisse":"GENKM","alis":null,"satis":3152.4,"kom":null,"kar":1194.4,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-12","hisse":"SVGYO","alis":null,"satis":1017.9,"kom":null,"kar":384.5,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-12","hisse":"MIATK","alis":null,"satis":331885.3,"kom":114.7,"kar":33282.2,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-12","hisse":"KAREL","alis":174560.3,"satis":null,"kom":60.3,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-13","hisse":"ALARK","alis":90031.1,"satis":null,"kom":31.1,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-13","hisse":"MIATK","alis":391635.2,"satis":null,"kom":135.2,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-13","hisse":"FROTO","alis":54250,"satis":null,"kom":18.7412,"kar":null,"lot":500,"alisFiy":108.5,"satisFiy":null,"maliyet":54268.7412,"birimMaliyet":108.5375},{"tarih":"2026-03-16","hisse":"LXGYO","alis":null,"satis":918,"kom":null,"kar":267.3,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-16","hisse":"ENERY","alis":88930.7,"satis":null,"kom":30.7,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-16","hisse":"SOKM","alis":39195.6,"satis":null,"kom":13.5405,"kar":null,"lot":734,"alisFiy":53.4,"satisFiy":null,"maliyet":39209.1405,"birimMaliyet":53.4184},{"tarih":"2026-03-17","hisse":"MCARD","alis":null,"satis":1287,"kom":null,"kar":487,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-18","hisse":"FROTO","alis":null,"satis":null,"kom":null,"kar":7333,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-18","hisse":"BIMAS","alis":7427.6,"satis":null,"kom":2.6,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-19","hisse":"MIATK","alis":null,"satis":397862.5,"kom":137.5,"kar":6227.3,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-23","hisse":"KAREL","alis":40964.1,"satis":null,"kom":14.1,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-23","hisse":"BIMAS","alis":41279.3,"satis":null,"kom":14.3,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-23","hisse":"FROTO","alis":51500,"satis":null,"kom":17.7912,"kar":null,"lot":500,"alisFiy":103,"satisFiy":null,"maliyet":51517.7912,"birimMaliyet":103.0356},{"tarih":"2026-03-24","hisse":"KCHOL","alis":55774.3,"satis":null,"kom":19.3,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-24","hisse":"MIATK","alis":67823.6,"satis":null,"kom":23.4,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-24","hisse":"KCHOL","alis":55755,"satis":null,"kom":19.2611,"kar":null,"lot":295,"alisFiy":189,"satisFiy":null,"maliyet":55774.2611,"birimMaliyet":189.0653},{"tarih":"2026-03-25","hisse":"TUKAS","alis":35062.1,"satis":null,"kom":12.1,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-25","hisse":"BIMAS","alis":null,"satis":52152,"kom":18,"kar":3445.2,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-25","hisse":"MIATK","alis":57019.7,"satis":null,"kom":19.7,"kar":null,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-26","hisse":"SOKM","alis":8342,"satis":null,"kom":2.8818,"kar":null,"lot":172,"alisFiy":48.5,"satisFiy":null,"maliyet":8344.8818,"birimMaliyet":48.5168},{"tarih":"2026-03-27","hisse":"KCHOL","alis":null,"satis":null,"kom":null,"kar":2902,"lot":null,"alisFiy":null,"satisFiy":null,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-30","hisse":"MIATK","alis":124949.2291,"satis":129190.8,"kom":44.6303,"kar":4196.9406,"lot":3246,"alisFiy":58.04,"satisFiy":39.8,"maliyet":null,"birimMaliyet":null},{"tarih":"2026-03-30","hisse":"FROTO","alis":2867.2,"satis":null,"kom":0.9905,"kar":null,"lot":28,"alisFiy":102.4,"satisFiy":null,"maliyet":2868.1905,"birimMaliyet":102.4354},{"tarih":"2026-03-30","hisse":"FROTO","alis":50500,"satis":null,"kom":17.4457,"kar":null,"lot":500,"alisFiy":101,"satisFiy":null,"maliyet":50517.4457,"birimMaliyet":101.0349},{"tarih":"2026-03-30","hisse":"PAHOL","alis":44400,"satis":null,"kom":15.3384,"kar":null,"lot":30000,"alisFiy":1.48,"satisFiy":null,"maliyet":44415.3384,"birimMaliyet":1.4805},{"tarih":"2026-03-30","hisse":"PAHOL","alis":34.27,"satis":null,"kom":0.0118,"kar":null,"lot":23,"alisFiy":1.49,"satisFiy":null,"maliyet":34.2818,"birimMaliyet":1.4905},{"tarih":"2026-04-01","hisse":"ENERY","alis":87000,"satis":null,"kom":30.055,"kar":null,"lot":10000,"alisFiy":8.7,"satisFiy":null,"maliyet":87030.055,"birimMaliyet":8.703},{"tarih":"2026-04-01","hisse":"ENERY","alis":86000,"satis":null,"kom":29.7096,"kar":null,"lot":10000,"alisFiy":8.6,"satisFiy":null,"maliyet":86029.7096,"birimMaliyet":8.603},{"tarih":"2026-04-03","hisse":"FROTO","alis":100000,"satis":null,"kom":34.546,"kar":null,"lot":1000,"alisFiy":100,"satisFiy":null,"maliyet":100034.546,"birimMaliyet":100.0345}],
   birikim: [{"tarih":"2025-01-15","birikim":78195},{"tarih":"2025-02-17","birikim":60330},{"tarih":"2025-03-17","birikim":66653},{"tarih":"2025-04-15","birikim":69034},{"tarih":"2025-05-15","birikim":69132},{"tarih":"2025-06-16","birikim":70368},{"tarih":"2025-07-15","birikim":53871},{"tarih":"2025-08-15","birikim":50032},{"tarih":"2025-09-15","birikim":-158398},{"tarih":"2025-10-15","birikim":65791},{"tarih":"2025-11-17","birikim":34991},{"tarih":"2025-12-15","birikim":92530}],
-  gen: [{"ay":1,"elekt_2021":759,"su_2021":172,"dogalgaz_2021":null,"gelir_2021":12551,"birikim_2021":5622,"kar_2021":-1946,"sermaye_2021":98226,"elekt_2022":268,"su_2022":107,"dogalgaz_2022":393,"gelir_2022":30017,"birikim_2022":8684,"kar_2022":3308,"sermaye_2022":76728,"elekt_2023":375,"su_2023":223,"dogalgaz_2023":753,"gelir_2023":46265,"birikim_2023":1281,"kar_2023":-37229,"sermaye_2023":252916,"elekt_2024":null,"su_2024":691,"dogalgaz_2024":852,"gelir_2024":105826,"birikim_2024":51796,"kar_2024":135551,"sermaye_2024":881099,"elekt_2025":370,"su_2025":989,"dogalgaz_2025":1750,"gelir_2025":147298,"birikim_2025":78195,"kar_2025":-37824,"sermaye_2025":1496937,"elekt_2026":null,"su_2026":1400,"dogalgaz_2026":2100,"gelir_2026":183456,"birikim_2026":42973,"kar_2026":305835,"sermaye_2026":2835743},{"ay":2,"elekt_2021":709,"su_2021":150,"dogalgaz_2021":null,"gelir_2021":17299,"birikim_2021":5520,"kar_2021":392,"sermaye_2021":104138,"elekt_2022":239,"su_2022":109,"dogalgaz_2022":466,"gelir_2022":22360,"birikim_2022":5239,"kar_2022":-4529,"sermaye_2022":77437,"elekt_2023":null,"su_2023":290,"dogalgaz_2023":835,"gelir_2023":41846,"birikim_2023":18906,"kar_2023":15168,"sermaye_2023":286989,"elekt_2024":525,"su_2024":620,"dogalgaz_2024":1165,"gelir_2024":91339,"birikim_2024":29819,"kar_2024":39856,"sermaye_2024":950775,"elekt_2025":420,"su_2025":1195,"dogalgaz_2025":1750,"gelir_2025":134197,"birikim_2025":60330,"kar_2025":-78487,"sermaye_2025":1478779,"elekt_2026":530,"su_2026":918,"dogalgaz_2026":2790,"gelir_2026":181919,"birikim_2026":95430,"kar_2026":157334,"sermaye_2026":3088508},{"ay":3,"elekt_2021":811,"su_2021":126,"dogalgaz_2021":null,"gelir_2021":13821,"birikim_2021":3906,"kar_2021":8567,"sermaye_2021":116540,"elekt_2022":252,"su_2022":151,"dogalgaz_2022":367,"gelir_2022":20613,"birikim_2022":975,"kar_2022":15367,"sermaye_2022":91829,"elekt_2023":862,"su_2023":407,"dogalgaz_2023":1249,"gelir_2023":47157,"birikim_2023":19168,"kar_2023":-43339,"sermaye_2023":262819,"elekt_2024":245,"su_2024":619,"dogalgaz_2024":697,"gelir_2024":99648,"birikim_2024":40383,"kar_2024":-39911,"sermaye_2024":951247,"elekt_2025":310,"su_2025":651,"dogalgaz_2025":1430,"gelir_2025":138520,"birikim_2025":66653,"kar_2025":33987,"sermaye_2025":1579419,"elekt_2026":360,"su_2026":1271,"dogalgaz_2026":2430,"gelir_2026":189719,"birikim_2026":84751,"kar_2026":-70723,"sermaye_2026":3102536},{"ay":4,"elekt_2021":591,"su_2021":292,"dogalgaz_2021":null,"gelir_2021":14500,"birikim_2021":3788,"kar_2021":2951,"sermaye_2021":106006,"elekt_2022":250,"su_2022":145,"dogalgaz_2022":379,"gelir_2022":24516,"birikim_2022":3664,"kar_2022":2856,"sermaye_2022":98348,"elekt_2023":275,"su_2023":377,"dogalgaz_2023":627,"gelir_2023":87092,"birikim_2023":65170,"kar_2023":-13772,"sermaye_2023":314217,"elekt_2024":240,"su_2024":656,"dogalgaz_2024":420,"gelir_2024":100784,"birikim_2024":44255,"kar_2024":82889,"sermaye_2024":1078391,"elekt_2025":380,"su_2025":674,"dogalgaz_2025":740,"gelir_2025":140929,"birikim_2025":69034,"kar_2025":711,"sermaye_2025":1649164,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"sermaye_2026":3102536},{"ay":5,"elekt_2021":393,"su_2021":73,"dogalgaz_2021":null,"gelir_2021":13412,"birikim_2021":5459,"kar_2021":10792,"sermaye_2021":122257,"elekt_2022":259,"su_2022":155,"dogalgaz_2022":98,"gelir_2022":23709,"birikim_2022":2677,"kar_2022":11473,"sermaye_2022":112498,"elekt_2023":345,"su_2023":332,"dogalgaz_2023":null,"gelir_2023":48642,"birikim_2023":14798,"kar_2023":60262,"sermaye_2023":389277,"elekt_2024":195,"su_2024":567,"dogalgaz_2024":183,"gelir_2024":97887,"birikim_2024":43157,"kar_2024":47146,"sermaye_2024":1168694,"elekt_2025":370,"su_2025":915,"dogalgaz_2025":240,"gelir_2025":136221,"birikim_2025":69132,"kar_2025":90684,"sermaye_2025":1808980,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"sermaye_2026":3102536},{"ay":6,"elekt_2021":275,"su_2021":119,"dogalgaz_2021":null,"gelir_2021":13561,"birikim_2021":3161,"kar_2021":-4812,"sermaye_2021":120606,"elekt_2022":255,"su_2022":167,"dogalgaz_2022":98,"gelir_2022":22110,"birikim_2022":6275,"kar_2022":-3149,"sermaye_2022":103081,"elekt_2023":310,"su_2023":303,"dogalgaz_2023":null,"gelir_2023":48278,"birikim_2023":25650,"kar_2023":61646,"sermaye_2023":517766,"elekt_2024":null,"su_2024":494,"dogalgaz_2024":178,"gelir_2024":98496,"birikim_2024":48352,"kar_2024":-18294,"sermaye_2024":1198751,"elekt_2025":530,"su_2025":791,"dogalgaz_2025":280,"gelir_2025":143009,"birikim_2025":70368,"kar_2025":56161,"sermaye_2025":1935508,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"sermaye_2026":3102536},{"ay":7,"elekt_2021":299,"su_2021":141,"dogalgaz_2021":null,"gelir_2021":15386,"birikim_2021":6974,"kar_2021":79,"sermaye_2021":127659,"elekt_2022":275,"su_2022":144,"dogalgaz_2022":50,"gelir_2022":30736,"birikim_2022":6084,"kar_2022":17733,"sermaye_2022":126897,"elekt_2023":430,"su_2023":273,"dogalgaz_2023":null,"gelir_2023":73338,"birikim_2023":35563,"kar_2023":153349,"sermaye_2023":691442,"elekt_2024":1035,"su_2024":851,"dogalgaz_2024":141,"gelir_2024":121260,"birikim_2024":64667,"kar_2024":-179597,"sermaye_2024":1083822,"elekt_2025":1250,"su_2025":959,"dogalgaz_2025":130,"gelir_2025":162250,"birikim_2025":53871,"kar_2025":260456,"sermaye_2025":2249836,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"sermaye_2026":3102536},{"ay":8,"elekt_2021":304,"su_2021":125,"dogalgaz_2021":null,"gelir_2021":12075,"birikim_2021":34383,"kar_2021":-1609,"sermaye_2021":91660,"elekt_2022":394,"su_2022":170,"dogalgaz_2022":58,"gelir_2022":22815,"birikim_2022":1540,"kar_2022":18566,"sermaye_2022":143923,"elekt_2023":315,"su_2023":334,"dogalgaz_2023":null,"gelir_2023":58128,"birikim_2023":16533,"kar_2023":7022,"sermaye_2023":714996,"elekt_2024":670,"su_2024":486,"dogalgaz_2024":101,"gelir_2024":104714,"birikim_2024":16914,"kar_2024":-88554,"sermaye_2024":1012182,"elekt_2025":2120,"su_2025":746,"dogalgaz_2025":250,"gelir_2025":141552,"birikim_2025":50032,"kar_2025":103450,"sermaye_2025":2403319,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"sermaye_2026":3102536},{"ay":9,"elekt_2021":217,"su_2021":81,"dogalgaz_2021":19,"gelir_2021":15528,"birikim_2021":30618,"kar_2021":3367,"sermaye_2021":93864,"elekt_2022":369,"su_2022":250,"dogalgaz_2022":98,"gelir_2022":26126,"birikim_2022":6040,"kar_2022":18725,"sermaye_2022":157878,"elekt_2023":null,"su_2023":447,"dogalgaz_2023":null,"gelir_2023":71657,"birikim_2023":-11501,"kar_2023":59678,"sermaye_2023":763174,"elekt_2024":385,"su_2024":785,"dogalgaz_2024":175,"gelir_2024":112822,"birikim_2024":352863,"kar_2024":-85316,"sermaye_2024":1279728,"elekt_2025":550,"su_2025":1480,"dogalgaz_2025":305,"gelir_2025":152004,"birikim_2025":-158398,"kar_2025":-109090,"sermaye_2025":2135831,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"sermaye_2026":3102536},{"ay":10,"elekt_2021":null,"su_2021":141,"dogalgaz_2021":53,"gelir_2021":14471,"birikim_2021":20264,"kar_2021":6366,"sermaye_2021":79886,"elekt_2022":311,"su_2022":287,"dogalgaz_2022":133,"gelir_2022":32128,"birikim_2022":3919,"kar_2022":55326,"sermaye_2022":217123,"elekt_2023":255,"su_2023":564,"dogalgaz_2023":null,"gelir_2023":62167,"birikim_2023":21498,"kar_2023":-108438,"sermaye_2023":676233,"elekt_2024":280,"su_2024":610,"dogalgaz_2024":169,"gelir_2024":132338,"birikim_2024":46172,"kar_2024":-28103,"sermaye_2024":1297797,"elekt_2025":370,"su_2025":2930,"dogalgaz_2025":335,"gelir_2025":157946,"birikim_2025":65791,"kar_2025":-32052,"sermaye_2025":2169570,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"sermaye_2026":3102536},{"ay":11,"elekt_2021":403,"su_2021":103,"dogalgaz_2021":51,"gelir_2021":15017,"birikim_2021":12650,"kar_2021":5865,"sermaye_2021":73099,"elekt_2022":null,"su_2022":188,"dogalgaz_2022":122,"gelir_2022":30755,"birikim_2022":7766,"kar_2022":50210,"sermaye_2022":259567,"elekt_2023":285,"su_2023":596,"dogalgaz_2023":null,"gelir_2023":58828,"birikim_2023":7765,"kar_2023":65420,"sermaye_2023":749418,"elekt_2024":310,"su_2024":653,"dogalgaz_2024":300,"gelir_2024":155847,"birikim_2024":40049,"kar_2024":-4141,"sermaye_2024":1437989,"elekt_2025":350,"su_2025":1067,"dogalgaz_2025":245,"gelir_2025":191281,"birikim_2025":34991,"kar_2025":144727,"sermaye_2025":2349288,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"sermaye_2026":3102536},{"ay":12,"elekt_2021":182,"su_2021":104,"dogalgaz_2021":191,"gelir_2021":19514,"birikim_2021":6910,"kar_2021":-1453,"sermaye_2021":64735,"elekt_2022":634,"su_2022":199,"dogalgaz_2022":540,"gelir_2022":35800,"birikim_2022":968,"kar_2022":29837,"sermaye_2022":278042,"elekt_2023":255,"su_2023":517,"dogalgaz_2023":null,"gelir_2023":117412,"birikim_2023":71431,"kar_2023":-127077,"sermaye_2023":693752,"elekt_2024":340,"su_2024":668,"dogalgaz_2024":1942,"gelir_2024":123031,"birikim_2024":39105,"kar_2024":-20529,"sermaye_2024":1456565,"elekt_2025":370,"su_2025":1067,"dogalgaz_2025":900,"gelir_2025":174553,"birikim_2025":92530,"kar_2025":45118,"sermaye_2025":2486935,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"sermaye_2026":3102536}],
-  monthly: {
-    "1":{ad:"Ocak 2026",gelir:[{kalem:"MAAŞ M",v:84445},{kalem:"MAAŞ Ü",v:85094},{kalem:"fark m",v:6970.82},{kalem:"fark ü",v:6946.19}],gider:[{tur:"AİDAT",ode:700,gun:5},{tur:"VODAFM",ode:370.5,gun:5},{tur:"AVEC Ü",ode:296.5,gun:8},{tur:"AVEC B",ode:296.5,gun:8},{tur:"ADSL",ode:650,gun:12},{tur:"SU",ode:1400,gun:13},{tur:"GOLD",ode:86789.93,gun:16},{tur:"YKB",ode:41105,gun:16},{tur:"Fins M",ode:3513.68,gun:15},{tur:"Fins Ü",ode:1690,gun:19},{tur:"DGaz",ode:2100,gun:23},{tur:"ELEKT",ode:0,gun:30}],ozet:{KAR:-71315.59,TUTAR:1474215.56}},
-    "2":{ad:"Şubat 2026",gelir:[{kalem:"MAAŞ M",v:83841.19},{kalem:"MAAŞ Ü",v:85067.69},{kalem:"Ekders M",v:9513},{kalem:"Ekders Ü",v:3497}],gider:[{tur:"AİDAT",ode:700,gun:5},{tur:"VODAFM",ode:376,gun:5},{tur:"AVEC Ü",ode:296.5,gun:9},{tur:"AVEC B",ode:296.5,gun:9},{tur:"ADSL",ode:650,gun:11},{tur:"su",ode:918,gun:12},{tur:"GOLD",ode:36609.93,gun:16},{tur:"YKB",ode:34377.16,gun:16},{tur:"Fins M",ode:3863.99,gun:16},{tur:"Fins Ü",ode:2050,gun:18},{tur:"DGaz",ode:2790,gun:23},{tur:"ELEKT",ode:530,gun:2}],ozet:{KAR:69338.16,TUTAR:3044733.28}},
-    "3":{ad:"Mart 2026",gelir:[{kalem:"MAAŞ M",v:82788},{kalem:"MAAŞ Ü",v:85051},{kalem:"Ekders M",v:16197},{kalem:"Ekders Ü",v:5683.33}],gider:[{tur:"AİDAT",ode:700,gun:5},{tur:"VODAFM",ode:376,gun:5},{tur:"AVEC Ü",ode:296.5,gun:9},{tur:"AVEC B",ode:296.5,gun:9},{tur:"ADSL",ode:650,gun:11},{tur:"su",ode:1271,gun:12},{tur:"GOLD",ode:41912.11,gun:16},{tur:"YKB",ode:42991.36,gun:16},{tur:"Fins M",ode:4018,gun:16},{tur:"Fins Ü",ode:1568,gun:18},{tur:"DGaz",ode:2430,gun:23},{tur:"ELEKT",ode:360,gun:2}],ozet:{KAR:-3262.19,TUTAR:3080452.14}},
-    "4":{ad:"Nisan 2026",gelir:[{kalem:"MAAŞ M",v:82788},{kalem:"MAAŞ Ü",v:85051},{kalem:"Ekders M",v:16197},{kalem:"Ekders Ü",v:5683.33}],gider:[{tur:"AİDAT",ode:700,gun:5},{tur:"VODAFM",ode:376,gun:5},{tur:"AVEC Ü",ode:296.5,gun:9},{tur:"AVEC B",ode:296.5,gun:9},{tur:"ADSL",ode:650,gun:11},{tur:"su",ode:1271,gun:12},{tur:"GOLD",ode:13061.75,gun:16},{tur:"YKB",ode:16398.27,gun:16},{tur:"DGaz",ode:2430,gun:23},{tur:"ELEKT",ode:360,gun:2}],ozet:{KAR:-4434.06,TUTAR:2958444.7}}
-  },
-  curMonth: "3",
-  curYear: 2025
+  gen: [{"ay":1,"sermaye_2021":98226,"sermaye_2022":76728,"sermaye_2023":252916,"sermaye_2024":881099,"sermaye_2025":1496937,"sermaye_2026":2835743,"gelir_2024":105826,"birikim_2024":51796,"kar_2024":135551,"gelir_2025":147298,"birikim_2025":78195,"kar_2025":-37824,"gelir_2026":191705,"birikim_2026":42973,"kar_2026":305835,"elekt_2021":null,"su_2021":null,"dogalgaz_2021":null,"elekt_2022":null,"su_2022":null,"dogalgaz_2022":null,"elekt_2023":null,"su_2023":null,"dogalgaz_2023":null,"elekt_2024":null,"su_2024":691,"dogalgaz_2024":852,"elekt_2025":370,"su_2025":989,"dogalgaz_2025":1750,"elekt_2026":null,"su_2026":1400,"dogalgaz_2026":2100},{"ay":2,"sermaye_2021":104138,"sermaye_2022":77437,"sermaye_2023":286989,"sermaye_2024":950775,"sermaye_2025":1478779,"sermaye_2026":3088508,"gelir_2024":91339,"birikim_2024":29819,"kar_2024":39856,"gelir_2025":134197,"birikim_2025":60330,"kar_2025":-78487,"gelir_2026":198600,"birikim_2026":95430,"kar_2026":157334,"elekt_2021":null,"su_2021":null,"dogalgaz_2021":null,"elekt_2022":null,"su_2022":null,"dogalgaz_2022":null,"elekt_2023":null,"su_2023":null,"dogalgaz_2023":null,"elekt_2024":525,"su_2024":620,"dogalgaz_2024":1165,"elekt_2025":420,"su_2025":1195,"dogalgaz_2025":1750,"elekt_2026":530,"su_2026":918,"dogalgaz_2026":2790},{"ay":3,"sermaye_2021":116540,"sermaye_2022":91829,"sermaye_2023":262819,"sermaye_2024":951247,"sermaye_2025":1579419,"sermaye_2026":3339253,"gelir_2024":99648,"birikim_2024":40383,"kar_2024":-39911,"gelir_2025":138520,"birikim_2025":66653,"kar_2025":33987,"gelir_2026":208636,"birikim_2026":84751,"kar_2026":-70723,"elekt_2021":null,"su_2021":null,"dogalgaz_2021":null,"elekt_2022":null,"su_2022":null,"dogalgaz_2022":null,"elekt_2023":null,"su_2023":null,"dogalgaz_2023":null,"elekt_2024":245,"su_2024":619,"dogalgaz_2024":697,"elekt_2025":310,"su_2025":651,"dogalgaz_2025":1430,"elekt_2026":360,"su_2026":1271,"dogalgaz_2026":2430},{"ay":4,"sermaye_2021":106006,"sermaye_2022":98348,"sermaye_2023":314217,"sermaye_2024":1078391,"sermaye_2025":1649164,"sermaye_2026":3375229,"gelir_2024":100784,"birikim_2024":44255,"kar_2024":82889,"gelir_2025":140929,"birikim_2025":69034,"kar_2025":711,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"elekt_2021":null,"su_2021":null,"dogalgaz_2021":null,"elekt_2022":null,"su_2022":null,"dogalgaz_2022":null,"elekt_2023":null,"su_2023":null,"dogalgaz_2023":null,"elekt_2024":240,"su_2024":656,"dogalgaz_2024":420,"elekt_2025":380,"su_2025":674,"dogalgaz_2025":740,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null},{"ay":5,"sermaye_2021":122257,"sermaye_2022":112498,"sermaye_2023":389277,"sermaye_2024":1168694,"sermaye_2025":1808980,"sermaye_2026":3102536,"gelir_2024":97887,"birikim_2024":43157,"kar_2024":47146,"gelir_2025":136221,"birikim_2025":69132,"kar_2025":90684,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"elekt_2021":null,"su_2021":null,"dogalgaz_2021":null,"elekt_2022":null,"su_2022":null,"dogalgaz_2022":null,"elekt_2023":null,"su_2023":null,"dogalgaz_2023":null,"elekt_2024":195,"su_2024":567,"dogalgaz_2024":183,"elekt_2025":370,"su_2025":915,"dogalgaz_2025":240,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null},{"ay":6,"sermaye_2021":120606,"sermaye_2022":103081,"sermaye_2023":517766,"sermaye_2024":1198751,"sermaye_2025":1935508,"sermaye_2026":3102536,"gelir_2024":98496,"birikim_2024":48352,"kar_2024":-18294,"gelir_2025":143009,"birikim_2025":70368,"kar_2025":56161,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"elekt_2021":null,"su_2021":null,"dogalgaz_2021":null,"elekt_2022":null,"su_2022":null,"dogalgaz_2022":null,"elekt_2023":null,"su_2023":null,"dogalgaz_2023":null,"elekt_2024":null,"su_2024":494,"dogalgaz_2024":178,"elekt_2025":530,"su_2025":791,"dogalgaz_2025":280,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null},{"ay":7,"sermaye_2021":127659,"sermaye_2022":126897,"sermaye_2023":691442,"sermaye_2024":1083822,"sermaye_2025":2249836,"sermaye_2026":3102536,"gelir_2024":121260,"birikim_2024":64667,"kar_2024":-179597,"gelir_2025":162250,"birikim_2025":53871,"kar_2025":260456,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"elekt_2021":null,"su_2021":null,"dogalgaz_2021":null,"elekt_2022":null,"su_2022":null,"dogalgaz_2022":null,"elekt_2023":null,"su_2023":null,"dogalgaz_2023":null,"elekt_2024":1035,"su_2024":851,"dogalgaz_2024":141,"elekt_2025":1250,"su_2025":959,"dogalgaz_2025":130,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null},{"ay":8,"sermaye_2021":91660,"sermaye_2022":143923,"sermaye_2023":714996,"sermaye_2024":1012182,"sermaye_2025":2403319,"sermaye_2026":3102536,"gelir_2024":104714,"birikim_2024":16914,"kar_2024":-88554,"gelir_2025":141552,"birikim_2025":50032,"kar_2025":103450,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"elekt_2021":null,"su_2021":null,"dogalgaz_2021":null,"elekt_2022":null,"su_2022":null,"dogalgaz_2022":null,"elekt_2023":null,"su_2023":null,"dogalgaz_2023":null,"elekt_2024":670,"su_2024":486,"dogalgaz_2024":101,"elekt_2025":2120,"su_2025":746,"dogalgaz_2025":250,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null},{"ay":9,"sermaye_2021":93864,"sermaye_2022":157878,"sermaye_2023":763174,"sermaye_2024":1279728,"sermaye_2025":2135831,"sermaye_2026":3102536,"gelir_2024":112822,"birikim_2024":352863,"kar_2024":-85316,"gelir_2025":152004,"birikim_2025":-158398,"kar_2025":-109090,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"elekt_2021":null,"su_2021":null,"dogalgaz_2021":null,"elekt_2022":null,"su_2022":null,"dogalgaz_2022":null,"elekt_2023":null,"su_2023":null,"dogalgaz_2023":null,"elekt_2024":385,"su_2024":785,"dogalgaz_2024":175,"elekt_2025":550,"su_2025":1480,"dogalgaz_2025":305,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null},{"ay":10,"sermaye_2021":79886,"sermaye_2022":217123,"sermaye_2023":676233,"sermaye_2024":1297797,"sermaye_2025":2169570,"sermaye_2026":3102536,"gelir_2024":132338,"birikim_2024":46172,"kar_2024":-28103,"gelir_2025":157946,"birikim_2025":65791,"kar_2025":-32052,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"elekt_2021":null,"su_2021":null,"dogalgaz_2021":null,"elekt_2022":null,"su_2022":null,"dogalgaz_2022":null,"elekt_2023":null,"su_2023":null,"dogalgaz_2023":null,"elekt_2024":280,"su_2024":610,"dogalgaz_2024":169,"elekt_2025":370,"su_2025":2930,"dogalgaz_2025":335,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null},{"ay":11,"sermaye_2021":73099,"sermaye_2022":259567,"sermaye_2023":749418,"sermaye_2024":1437989,"sermaye_2025":2349288,"sermaye_2026":3102536,"gelir_2024":155847,"birikim_2024":40049,"kar_2024":-4141,"gelir_2025":191281,"birikim_2025":34991,"kar_2025":144727,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"elekt_2021":null,"su_2021":null,"dogalgaz_2021":null,"elekt_2022":null,"su_2022":null,"dogalgaz_2022":null,"elekt_2023":null,"su_2023":null,"dogalgaz_2023":null,"elekt_2024":310,"su_2024":653,"dogalgaz_2024":300,"elekt_2025":350,"su_2025":1067,"dogalgaz_2025":245,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null},{"ay":12,"sermaye_2021":64735,"sermaye_2022":278042,"sermaye_2023":693752,"sermaye_2024":1456565,"sermaye_2025":2486935,"sermaye_2026":3102536,"gelir_2024":123031,"birikim_2024":39105,"kar_2024":-20529,"gelir_2025":174553,"birikim_2025":92530,"kar_2025":45118,"gelir_2026":null,"birikim_2026":null,"kar_2026":null,"elekt_2021":null,"su_2021":null,"dogalgaz_2021":null,"elekt_2022":null,"su_2022":null,"dogalgaz_2022":null,"elekt_2023":null,"su_2023":null,"dogalgaz_2023":null,"elekt_2024":340,"su_2024":668,"dogalgaz_2024":1942,"elekt_2025":370,"su_2025":1067,"dogalgaz_2025":900,"elekt_2026":null,"su_2026":null,"dogalgaz_2026":null}],
+  monthly: {"1":{"ad":"Ocak 2026","gelir":[{"kalem":"MAAŞ M","v":84445.0,"tip":"diger"},{"kalem":"MAAŞ Ü","v":85094.0,"tip":"diger"},{"kalem":"fark m","v":6970.82,"tip":"diger"},{"kalem":"fark ü","v":6946.19,"tip":"diger"},{"kalem":"Fon: Fon","v":8249.0,"tip":"fon"}],"gider":[{"tur":"AİDAT","ode":700.0,"gun":5},{"tur":"VODAFM","ode":370.5,"gun":5},{"tur":"AVEC Ü","ode":296.5,"gun":8},{"tur":"AVEC B","ode":296.5,"gun":8},{"tur":"ADSL","ode":650.0,"gun":12},{"tur":"SU","ode":1400.0,"gun":13},{"tur":"GOLD","ode":86789.93,"gun":16},{"tur":"YKB","ode":41105.0,"gun":16},{"tur":"Fins M","ode":3513.68,"gun":15},{"tur":"Fins Ü","ode":1690.0,"gun":19},{"tur":"DGaz","ode":2100.0,"gun":23},{"tur":"ELEKT","ode":0.0,"gun":30}],"ozet":{}},"2":{"ad":"Şubat 2026","gelir":[{"kalem":"MAAŞ M","v":83841.19,"tip":"diger"},{"kalem":"MAAŞ Ü","v":85067.69,"tip":"diger"},{"kalem":"Ekders M","v":9513.0,"tip":"diger"},{"kalem":"Ekders Ü","v":3497.0,"tip":"diger"},{"kalem":"Fon: Fon","v":16681.0,"tip":"fon"}],"gider":[{"tur":"AİDAT","ode":700.0,"gun":5},{"tur":"VODAFM","ode":376.0,"gun":5},{"tur":"AVEC Ü","ode":296.5,"gun":9},{"tur":"AVEC B","ode":296.5,"gun":9},{"tur":"ADSL","ode":650.0,"gun":11},{"tur":"su","ode":918.0,"gun":12},{"tur":"GOLD","ode":36609.93,"gun":16},{"tur":"YKB","ode":34377.16,"gun":16},{"tur":"Fins M","ode":3863.99,"gun":16},{"tur":"Fins Ü","ode":2050.0,"gun":18},{"tur":"DGaz","ode":2790.0,"gun":23},{"tur":"ELEKT","ode":530.0,"gun":2}],"ozet":{}},"3":{"ad":"Mart 2026","gelir":[{"kalem":"MAAŞ M","v":82788.0,"tip":"diger"},{"kalem":"MAAŞ Ü","v":85051.0,"tip":"diger"},{"kalem":"Ekders M","v":16197.0,"tip":"diger"},{"kalem":"Ekders Ü","v":5683.33,"tip":"diger"},{"kalem":"Fon: Fon","v":2236.0,"tip":"fon"}],"gider":[{"tur":"AİDAT","ode":700.0,"gun":5},{"tur":"VODAFM","ode":376.0,"gun":5},{"tur":"AVEC Ü","ode":296.5,"gun":9},{"tur":"AVEC B","ode":296.5,"gun":9},{"tur":"ADSL","ode":650.0,"gun":11},{"tur":"su","ode":1271.0,"gun":12},{"tur":"GOLD","ode":41912.11,"gun":16},{"tur":"YKB","ode":42991.36,"gun":16},{"tur":"Fins M","ode":4018.0,"gun":16},{"tur":"Fins Ü","ode":1568.0,"gun":18},{"tur":"DGaz","ode":2430.0,"gun":23},{"tur":"ELEKT","ode":360.0,"gun":2}],"ozet":{}},"4":{"ad":"Nisan 2026","gelir":[{"kalem":"MAAŞ M","v":82788.0,"tip":"diger"},{"kalem":"MAAŞ Ü","v":85051.0,"tip":"diger"},{"kalem":"Ekders M","v":16197.0,"tip":"diger"},{"kalem":"Ekders Ü","v":5683.33,"tip":"diger"}],"gider":[{"tur":"AİDAT","ode":700.0,"gun":5},{"tur":"VODAFM","ode":376.0,"gun":5},{"tur":"AVEC Ü","ode":296.5,"gun":9},{"tur":"AVEC B","ode":296.5,"gun":9},{"tur":"ADSL","ode":650.0,"gun":11},{"tur":"su","ode":1271.0,"gun":12},{"tur":"GOLD","ode":32652.0,"gun":16},{"tur":"YKB","ode":39386.0,"gun":16},{"tur":"DGaz","ode":2430.0,"gun":23},{"tur":"ELEKT","ode":360.0,"gun":2},{"tur":"Finans M","ode":14756.0,"gun":15}],"ozet":{}}},
+  curMonth: "4",
+  curYear: 2026
 };
 
 // ─── UTILS ──────────────────────────────────────────────────────────────────
@@ -1142,6 +1190,11 @@ function lsLoad(){
     if(b) state.birikim  = JSON.parse(b);
     if(g) state.gen      = JSON.parse(g);
   } catch(e){ console.warn("localStorage okuma hatası:", e); }
+  // curMonth'u doğrula: yüklenen monthly içinde yoksa son anahtara düzelt
+  if(!state.monthly[state.curMonth]){
+    const keys = Object.keys(state.monthly);
+    if(keys.length) state.curMonth = keys[keys.length - 1];
+  }
 }
 
 function lsLoadVarlik(){
@@ -1448,6 +1501,33 @@ function _parseGoogleFinanceHTML(html, ticker){
   return null;
 }
 
+
+// ─── AI DESTEKLI FİYAT ÇEKME (Anthropic API + Web Search) ──────────────────
+async function fetchPriceViaAI(ticker){
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 200,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        system: 'Sen bir borsa veri asistanısın. Kullanıcı senden BIST hisse fiyatı istiyor. Web araması yap ve SADECE su JSON formatinda yanit ver (baska hicbir sey yazma): {"fiyat": 123.45, "degisim": 1.23} - fiyat TL cinsinden son islem fiyati, degisim gunluk % degisim. Eger fiyat bulamazsan: {"fiyat": null}',
+        messages: [{ role: 'user', content: ticker + ' BIST hisse son fiyat nedir? Anlık veya bugunkü kapanis fiyatini ver.' }]
+      })
+    });
+    if(!response.ok) return null;
+    const data = await response.json();
+    const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    if(parsed && parsed.fiyat && parsed.fiyat > 0){
+      return { fiyat: parsed.fiyat, degisim: parsed.degisim || 0, degisimTL: null, kaynak: 'AI+WebSearch' };
+    }
+    return null;
+  } catch(e){ return null; }
+}
+
 async function fetchSinglePrice(ticker){
   const sym    = ticker + ".IS";
   const symEnc = encodeURIComponent(sym);
@@ -1459,6 +1539,46 @@ async function fetchSinglePrice(ticker){
   const dene   = async (fn) => { try { return ok(await fn()); } catch(e){ return null; } };
 
   const jobs = [
+
+    // ══ GRUP 0: Alternatif proxy'ler (yeni eklendi) ══
+
+    // A1) thingproxy → Yahoo v8
+    dene(async()=>{
+      const t = `https://query2.finance.yahoo.com/v8/finance/chart/${symEnc}?interval=1d&range=1d`;
+      const r = await fetch(`https://thingproxy.freeboard.io/fetch/${t}`,
+        {signal:AbortSignal.timeout(TO)});
+      const j = await r.json();
+      return _parseV8Meta(j?.chart?.result?.[0]?.meta);
+    }),
+
+    // A2) allorigins RAW → Yahoo v8 (farklı endpoint)
+    dene(async()=>{
+      const t = `https://query2.finance.yahoo.com/v8/finance/chart/${symEnc}?interval=1d&range=1d`;
+      const r = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(t)}`,
+        {signal:AbortSignal.timeout(TO)});
+      const j = await r.json();
+      return _parseV8Meta(j?.chart?.result?.[0]?.meta);
+    }),
+
+    // A3) corsproxy.io RAW → Yahoo v8
+    dene(async()=>{
+      const t = `https://query1.finance.yahoo.com/v8/finance/chart/${symEnc}?interval=1d&range=2d`;
+      const r = await fetch(`https://corsproxy.io/?${encodeURIComponent(t)}`,
+        {signal:AbortSignal.timeout(TO)});
+      const j = await r.json();
+      return _parseV8Meta(j?.chart?.result?.[0]?.meta);
+    }),
+
+    // A4) Investing.com BIST data via allorigins
+    dene(async()=>{
+      const t = `https://api.investing.com/api/financialdata/assets/equities/${ticker}`;
+      const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(t)}`,
+        {signal:AbortSignal.timeout(TO)});
+      const j = await r.json();
+      const d = JSON.parse(j.contents||'null');
+      if(d?.last) return { fiyat: parseFloat(d.last), degisim: parseFloat(d.change_percent||0), degisimTL: null };
+      return null;
+    }),
 
     // ══ GRUP 1: Google Finance HTML scraping (birincil kaynak) ══
 
@@ -1558,7 +1678,11 @@ async function fetchSinglePrice(ticker){
   ];
 
   const results = await Promise.all(jobs);
-  return results.find(r => r && r.fiyat > 0) || null;
+  const found = results.find(r => r && r.fiyat > 0);
+  if(found) return found;
+
+  // Tüm proxy'ler başarısız — AI destekli web araması dene
+  return await fetchPriceViaAI(ticker);
 }
 
 async function fetchAndRenderPortfoy(){
@@ -1611,7 +1735,7 @@ async function fetchAndRenderPortfoy(){
     const toplamBasarisiz = hisseler.length - basariliSay;
     let zaman = basariliSay > 0
       ? `✓ Son güncelleme: ${now} — ${basariliSay}/${hisseler.length} hisse fiyatlandı`
-      : "⚠ Hiçbir kaynaktan fiyat alınamadı — Manuel Güncelle veya birkaç dk sonra tekrar deneyin";
+      : "⚠ Proxy'ler engelli — 🤖 AI Güncelle butonunu veya ✏️ Manuel Güncelle'yi deneyin";
     if(toplamBasarisiz > 0 && basariliSay > 0)
       zaman += ` (${toplamBasarisiz} hisse fiyatlanamadı — Manuel Güncelle ile ekleyebilirsiniz)`;
 
@@ -1647,6 +1771,54 @@ function setZaman(txt){
 
 async function fetchLivePrices(){ await fetchAndRenderPortfoy(); }
 
+// ─── AI İLE TÜM HİSSELERİ GÜNCELLE ─────────────────────────────────────────
+async function fetchAllViaAI(){
+  const portfoy = getPortfolyo();
+  const hisseler = Object.keys(portfoy);
+  if(hisseler.length === 0){ notify("Portföyde hisse yok", false); return; }
+  if(priceLoading) return;
+  priceLoading = true;
+
+  setFiyatBtn("🤖 AI ile çekiliyor...", true);
+  setZaman("🤖 AI web araması başlatıldı — " + hisseler.length + " hisse için...");
+
+  let basarili = 0;
+  // AI çağrılarını sırayla yap (paralel yapınca rate limit riski)
+  for(const h of hisseler){
+    setZaman("🤖 " + h + " fiyatı aranıyor... (" + (basarili) + "/" + hisseler.length + " tamam)");
+    const veri = await fetchPriceViaAI(h);
+    if(veri && veri.fiyat > 0){
+      livePrices[h] = veri;
+      basarili++;
+      renderPfTable();
+      renderPortfoy();
+    }
+    // API rate limit için kısa bekleme
+    await new Promise(r => setTimeout(r, 800));
+  }
+
+  const now = new Date().toLocaleTimeString("tr-TR");
+  if(basarili > 0){
+    setZaman("🤖 AI güncelleme tamamlandı: " + basarili + "/" + hisseler.length + " hisse — " + now);
+    lsSavePrices();
+    const p2 = getPortfolyo();
+    let anlikPD = 0, anlikPSay = 0;
+    Object.entries(p2).forEach(([h,p])=>{ const lp=livePrices[h]; if(lp?.fiyat){ anlikPD+=lp.fiyat*p.lot; anlikPSay++; } });
+    if(anlikPSay>0){ varlikState.borsaPortfoyDeger = anlikPD; }
+    notify("🤖 AI: " + basarili + " hisse fiyatlandı ✓");
+  } else {
+    setZaman("⚠ AI de fiyat bulamadı — Manuel Güncelle ile fiyat girin");
+    notify("AI fiyat çekemedi — lütfen Manuel Güncelle kullanın", false);
+  }
+
+  setFiyatBtn("↻ Otomatik Güncelle", false);
+  priceLoading = false;
+  renderPfTable();
+  renderPortfoy();
+}
+
+
+
 // ─── KAYNAK TESTİ ─────────────────────────────────────────────────────────────
 async function testFiyatKaynaklari(){
   // Test modalı aç
@@ -1661,7 +1833,7 @@ async function testFiyatKaynaklari(){
         <div style="font-size:16px;font-weight:700">🔬 Fiyat Kaynağı Testi</div>
         <button onclick="this.closest('.modal-overlay').remove()" style="background:none;border:none;color:#8b949e;cursor:pointer;font-size:18px">✕</button>
       </div>
-      <div style="font-size:12px;color:#8b949e;margin-bottom:16px">Test hissesi: <strong style="color:#e6edf3">THYAO</strong> — Hangi kaynakların tarayıcınızdan erişilebildiğini gösterir.</div>
+      <div style="font-size:12px;color:#8b949e;margin-bottom:16px">Test hissesi: <strong style="color:#e6edf3">THYAO</strong> — Hangi kaynakların tarayıcınızdan erişilebildiğini gösterir.<br>Tüm proxy'ler başarısız olursa <strong style="color:#a371f7">🤖 AI Güncelle</strong> butonu Anthropic API üzerinden fiyat çeker.</div>
       <div id="kaynak-test-sonuclar"></div>
     </div>`;
     document.body.appendChild(modal);
@@ -1731,6 +1903,21 @@ async function testFiyatKaynaklari(){
       const q = j?.quoteResponse?.result?.[0];
       return q?.regularMarketPrice ? {fiyat:q.regularMarketPrice, kaynak:"corsproxy+Yahoo v7"} : null;
     }},
+    { ad:"thingproxy → Yahoo v8", fn: async()=>{
+      const t = `https://query2.finance.yahoo.com/v8/finance/chart/${symEnc}?interval=1d&range=1d`;
+      const j = await (await fetch(`https://thingproxy.freeboard.io/fetch/${t}`,{signal:AbortSignal.timeout(TO)})).json();
+      const m = j?.chart?.result?.[0]?.meta;
+      return m?.regularMarketPrice ? {fiyat:m.regularMarketPrice, kaynak:"thingproxy+Yahoo v8"} : null;
+    }},
+    { ad:"allorigins RAW → Yahoo v8", fn: async()=>{
+      const t = `https://query2.finance.yahoo.com/v8/finance/chart/${symEnc}?interval=1d&range=1d`;
+      const j = await (await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(t)}`,{signal:AbortSignal.timeout(TO)})).json();
+      const m = j?.chart?.result?.[0]?.meta;
+      return m?.regularMarketPrice ? {fiyat:m.regularMarketPrice, kaynak:"allorigins/raw+Yahoo v8"} : null;
+    }},
+    { ad:"🤖 AI + Web Araması (Anthropic)", fn: async()=>{
+      return await fetchPriceViaAI(ticker);
+    }},
   ];
 
   // Her kaynağı test et ve sonuçları anlık göster
@@ -1760,7 +1947,7 @@ async function testFiyatKaynaklari(){
   if(calisan > 0){
     ozet.innerHTML = `<span style="color:#3fb950;font-weight:700">✓ ${calisan}/${kaynaklar.length} kaynak çalışıyor</span> — Otomatik Güncelle şimdi bu kaynakları kullanacak.`;
   } else {
-    ozet.innerHTML = `<span style="color:#f85149;font-weight:700">✗ Hiçbir kaynak çalışmıyor</span><br><span style="color:#8b949e;font-size:12px">İnternet bağlantınızı veya güvenlik duvarı/VPN ayarlarınızı kontrol edin. Manuel fiyat girişini kullanabilirsiniz.</span>`;
+    ozet.innerHTML = `<span style="color:#f85149;font-weight:700">✗ Proxy'ler engelli</span><br><span style="color:#8b949e;font-size:12px">Tarayıcı CORS/VPN engeli nedeniyle dış kaynaklara erişilemiyor.</span><br><span style="color:#a371f7;font-size:12px;font-weight:600">→ 🤖 AI Güncelle butonu Anthropic API üzerinden fiyat çeker (CORS sorunu olmaz)</span><br><span style="color:#8b949e;font-size:12px">→ ✏️ Manuel Güncelle ile kendiniz fiyat girebilirsiniz</span>`;
   }
   sonuclar.appendChild(ozet);
 }
@@ -2246,6 +2433,8 @@ let editingTradeIdx = null; // null = yeni ekleme, sayı = düzenleme
 
 function openTradeModal(){
   editingTradeIdx = null;
+  // state yüklü değilse erken çık
+  if(!state){ notify("Veriler henüz yüklenmedi, lütfen bekleyin.", false); return; }
   document.getElementById("trade-modal-title").textContent = "➕ Yeni Borsa İşlemi";
   document.getElementById("trade-modal-save-btn").textContent = "Kaydet";
   const d=new Date();
@@ -2341,6 +2530,11 @@ function deleteTrade2(filteredIdx){
 
 // ─── GELİR/GİDER ────────────────────────────────────────────────────────────
 function renderGelirGider(){
+  // curMonth her zaman geçerli bir aya işaret etmeli
+  const keys = Object.keys(state.monthly);
+  if(keys.length > 0 && !state.monthly[state.curMonth]){
+    state.curMonth = keys[keys.length - 1];
+  }
   const mb = document.getElementById("month-btns");
   mb.innerHTML = "<span style='font-size:13px;color:#8b949e'>Ay:</span> "+Object.entries(state.monthly).map(([k,v])=>`<button class="month-btn ${state.curMonth===k?"active":""}" onclick="setMonth('${k}')">${v.ad}</button>`).join("");
   renderMonth();
@@ -2369,10 +2563,70 @@ function saveAyEkle(){
   notify("Yeni ay eklendi: "+ad+" ✓");
 }
 
+
+// ─── GELİR/GİDER GÜNCELLE MODAL FONKSİYONLARI ───────────────────────────────
+function openGelirGuncelleModal(i){
+  if(!state.monthly[state.curMonth]){ notify("Önce bir ay seçin!", false); return; }
+  const g = state.monthly[state.curMonth].gelir[i];
+  if(!g){ notify("Kayıt bulunamadı!", false); return; }
+  document.getElementById("gg-kalem").value = g.kalem || "";
+  document.getElementById("gg-tutar").value = g.v || "";
+  document.getElementById("gg-tip").value   = g.tip || "diger";
+  document.getElementById("gg-idx").value   = i;
+  document.getElementById("gelir-guncelle-modal").style.display = "flex";
+}
+function saveGelirGuncelle(){
+  const i     = parseInt(document.getElementById("gg-idx").value);
+  const kalem = document.getElementById("gg-kalem").value.trim();
+  const tutar = parseFloat(document.getElementById("gg-tutar").value)||0;
+  const tip   = document.getElementById("gg-tip").value;
+  if(!kalem||!tutar){ notify("Kalem adı ve tutar zorunlu!", false); return; }
+  const g = state.monthly[state.curMonth].gelir[i];
+  if(!g){ notify("Kayıt bulunamadı!", false); return; }
+  g.kalem = kalem; g.v = tutar; g.tip = tip;
+  lsSave();
+  closeModal("gelir-guncelle-modal");
+  renderMonth();
+  updateSermayeFromMonth(state.curMonth);
+  notify("Gelir güncellendi ✓");
+}
+function openGiderGuncelleModal(i){
+  if(!state.monthly[state.curMonth]){ notify("Önce bir ay seçin!", false); return; }
+  const g = state.monthly[state.curMonth].gider[i];
+  if(!g){ notify("Kayıt bulunamadı!", false); return; }
+  document.getElementById("gd-tur").value = g.tur || "";
+  document.getElementById("gd-ode").value = g.ode || "";
+  document.getElementById("gd-gun").value = g.gun || "";
+  document.getElementById("gd-idx").value = i;
+  document.getElementById("gider-guncelle-modal").style.display = "flex";
+}
+function saveGiderGuncelle(){
+  const i   = parseInt(document.getElementById("gd-idx").value);
+  const tur = document.getElementById("gd-tur").value.trim();
+  const ode = parseFloat(document.getElementById("gd-ode").value)||0;
+  const gun = parseInt(document.getElementById("gd-gun").value)||0;
+  if(!tur||!ode){ notify("Tür ve tutar zorunlu!", false); return; }
+  const g = state.monthly[state.curMonth].gider[i];
+  if(!g){ notify("Kayıt bulunamadı!", false); return; }
+  g.tur = tur; g.ode = ode; g.gun = gun;
+  lsSave();
+  closeModal("gider-guncelle-modal");
+  renderMonth();
+  notify("Gider güncellendi ✓");
+}
+
 function openGelirModal(){
+  // curMonth geçersizse son aya düzelt
+  if(!state.monthly[state.curMonth]){
+    const keys=Object.keys(state.monthly);
+    if(keys.length===0){notify("Önce + Ay Ekle ile ay oluşturun!", false);return;}
+    state.curMonth=keys[keys.length-1];
+    renderGelirGider();
+  }
   document.getElementById("gelir-modal-title").textContent="➕ Yeni Gelir — "+state.monthly[state.curMonth].ad;
   document.getElementById("mg-gelir-kalem").value="";
   document.getElementById("mg-gelir-tutar").value="";
+  document.getElementById("mg-gelir-tip").value="diger";
   document.getElementById("gelir-modal").style.display="flex";
 }
 function saveGelirModal(){
@@ -2403,6 +2657,50 @@ function deleteGelir(i){
 }
 
 // Aylık borsa karını trades'ten hesapla
+
+// ─── PORTFÖY DEĞER DEĞİŞİMİ (Aylık Unrealized PnL Delta) ──────────────────
+// Elindeki hisselerin bu ay içindeki fiyat değişiminden kaynaklanan kar/zarar
+// = (anlık değer − toplam maliyet) − (önceki ay sonu anlık değer − toplam maliyet)
+// Basitleştirme: Bu ay yapılan alışların maliyet etkisini çıkararak net değer artışı
+function getAylikPortfoyDegisim(monthKey){
+  const m = state.monthly[monthKey];
+  if(!m) return { degisim: 0, anlikDeger: 0, maliyet: 0, hasFiyat: false };
+  // Ay prefix'i
+  const adlar=["","Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+  const parts = m.ad.split(" ");
+  const ayIdx = adlar.indexOf(parts[0]);
+  const yil   = parseInt(parts[1]);
+  const prefix = yil && ayIdx ? `${yil}-${String(ayIdx).padStart(2,"0")}` : null;
+
+  const portfoy = getPortfolyo();
+  let anlikDeger = 0, maliyet = 0, hasFiyat = false;
+  Object.entries(portfoy).forEach(([h, p]) => {
+    const fiyat = livePrices[h]?.fiyat;
+    if(fiyat && fiyat > 0){
+      anlikDeger += fiyat * p.lot;
+      maliyet    += p.toplamMaliyet;
+      hasFiyat    = true;
+    }
+  });
+  const unrealized = anlikDeger - maliyet;
+
+  // Bu ay gerçekleşen alışların maliyet artışı (önceki aya göre delta için)
+  let buAyAlisMaliyeti = 0;
+  if(prefix){
+    state.trades.filter(t => t.tarih && t.tarih.startsWith(prefix) && t.alis && !t.satis)
+      .forEach(t => { buAyAlisMaliyeti += (t.maliyet || 0); });
+  }
+  return { degisim: unrealized, anlikDeger, maliyet, buAyAlisMaliyeti, hasFiyat };
+}
+
+// Önceki ay anahtarını bul
+function getOncekiAyKey(monthKey){
+  const keys = Object.keys(state.monthly).map(Number).sort((a,b)=>a-b);
+  const idx   = keys.indexOf(Number(monthKey));
+  if(idx <= 0) return null;
+  return String(keys[idx - 1]);
+}
+
 function getAylikBorsaKar(monthKey){
   const m=state.monthly[monthKey];
   if(!m) return 0;
@@ -2495,12 +2793,21 @@ function renderMonth(){
       <div class="stat-label">Net (Gelir−Gider)</div>
       <div class="stat-value" style="color:${colorKar(net)}">${fTL(net)}</div>
     </div>
-    <div class="stat-card" style="border-left-color:#a371f7" id="birikim-kar-stat">
-      <div class="stat-label">📊 Aylık Yatırım Geliri</div>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px">
-        <div><div style="font-size:10px;color:#8b949e">Toplam (Borsa+Fon)</div><div style="font-size:18px;font-weight:700;color:${colorKar(aylikToplamKar)}">${fTL(aylikToplamKar)}</div></div>
-        <div><div style="font-size:10px;color:#8b949e">Borsa Karı</div><div style="font-size:14px;font-weight:700;color:${colorKar(borsaKar)}">${fTL(borsaKar)}</div></div>
-        ${fonGelir>0?`<div><div style="font-size:10px;color:#8b949e">Fon Geliri 💜</div><div style="font-size:14px;font-weight:700;color:#a371f7">${fTL(fonGelir)}</div></div>`:''}
+    <div class="stat-card" style="border-left-color:#a371f7;grid-column:1/-1" id="birikim-kar-stat">
+      <div class="stat-label" style="margin-bottom:10px">📊 Aylık Yatırım Geliri</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px">
+        <div style="background:#0d1117;border-radius:8px;padding:10px 12px">
+          <div style="font-size:10px;color:#8b949e;margin-bottom:3px">Gerçekleşen Borsa Karı</div>
+          <div style="font-size:16px;font-weight:700;color:${colorKar(borsaKar)}">${fTL(borsaKar)}</div>
+          <div style="font-size:10px;color:#8b949e;margin-top:2px">Kapanan pozisyonlar</div>
+        </div>
+        ${(()=>{ const pfd=getAylikPortfoyDegisim(state.curMonth); if(!pfd.hasFiyat) return `<div style="background:#0d1117;border-radius:8px;padding:10px 12px"><div style="font-size:10px;color:#8b949e;margin-bottom:3px">Portföy Değişimi</div><div style="font-size:12px;color:#8b949e">Fiyat verisi yok</div><div style="font-size:10px;color:#484f58;margin-top:2px">Fiyat güncellemesi yapın</div></div>`; const unr=pfd.degisim; return `<div style="background:#0d1117;border-radius:8px;padding:10px 12px"><div style="font-size:10px;color:#8b949e;margin-bottom:3px">Portföy Unrealized K/Z</div><div style="font-size:16px;font-weight:700;color:${colorKar(unr)}">${fTL(unr)}</div><div style="font-size:10px;color:#8b949e;margin-top:2px">Anlık: ${fTL(pfd.anlikDeger)} · Maliyet: ${fTL(pfd.maliyet)}</div></div>`; })()}
+        ${fonGelir>0?`<div style="background:#0d1117;border-radius:8px;padding:10px 12px"><div style="font-size:10px;color:#a371f7;margin-bottom:3px">Fon Geliri 💜</div><div style="font-size:16px;font-weight:700;color:#a371f7">${fTL(fonGelir)}</div><div style="font-size:10px;color:#8b949e;margin-top:2px">Gelir listesine eklenmez</div></div>`:''}
+        <div style="background:#161b22;border:1px solid #30363d;border-radius:8px;padding:10px 12px">
+          <div style="font-size:10px;color:#8b949e;margin-bottom:3px">Gerçekleşen Toplam</div>
+          <div style="font-size:18px;font-weight:700;color:${colorKar(aylikToplamKar)}">${fTL(aylikToplamKar)}</div>
+          <div style="font-size:10px;color:#8b949e;margin-top:2px">Borsa${fonGelir>0?" + Fon":""}</div>
+        </div>
       </div>
     </div>`;
 
@@ -2532,34 +2839,39 @@ function renderMonth(){
 
   const totalGHepsi = m.gelir.reduce((s,g)=>s+(g.v||0),0);
   document.getElementById("gelir-table").innerHTML = `
-    <thead><tr><th>Kalem</th><th>Tutar</th><th></th></tr></thead>
-    <tbody>${m.gelir.map((g,i)=>{
-      const isFon = isFonGeliri(g);
-      return `<tr style="${isFon?'opacity:.7':''}">
-        <td>
-          <input class="td-input" value="${g.kalem}" onchange="updateGelir(${i},'kalem',this.value)" style="${isFon?'color:#a371f7':''}">
-          ${isFon?'<span style="font-size:10px;color:#a371f7;margin-left:4px">💜 kara dahil</span>':''}
+    <thead><tr><th>Kalem</th><th style="text-align:right">Tutar</th><th></th></tr></thead>
+    <tbody>${m.gelir.filter((g)=>!isFonGeliri(g)).map((g,i)=>{
+      const isFon = false;
+      const origIdx = m.gelir.indexOf(g);
+      const i2 = origIdx; // Orijinal index ile sil/güncelle
+      return `<tr>
+        <td style="font-size:13px">${g.kalem}</td>
+        <td style="text-align:right;font-weight:600;color:#3fb950;font-size:13px">${fTL(g.v)}</td>
+        <td style="white-space:nowrap">
+          <button class="btn btn-secondary" style="padding:3px 7px;font-size:11px;margin-right:3px" onclick="openGelirGuncelleModal(${i2})" title="Düzenle">✏️</button>
+          <button class="btn btn-danger" style="padding:3px 7px;font-size:11px" onclick="deleteGelir(${i2})" title="Sil">🗑</button>
         </td>
-        <td><input class="td-input" type="number" value="${g.v}" onchange="updateGelir(${i},'v',this.value)" style="color:${isFon?'#a371f7':'#3fb950'}"></td>
-        <td><button class="btn btn-danger" onclick="deleteGelir(${i})">🗑</button></td>
       </tr>`;
     }).join("")}
     <tr style="border-top:1px solid #30363d">
-      <td style="font-weight:700;color:#8b949e;padding-top:8px;font-size:11px">MAAŞ/DİĞER</td>
-      <td style="font-weight:700;color:#3fb950;padding-top:8px">${fTL(totalG)}</td><td></td>
+      <td style="font-weight:700;color:#8b949e;padding-top:8px;font-size:11px">MAAŞ/DİĞER TOPLAM</td>
+      <td style="font-weight:700;color:#3fb950;padding-top:8px;text-align:right">${fTL(totalG)}</td><td></td>
     </tr>
-    ${fonGelir>0?`<tr><td style="font-size:11px;color:#a371f7">💜 FON GELİRİ (kara dahil)</td><td style="font-weight:700;color:#a371f7">${fTL(fonGelir)}</td><td></td></tr>`:''}
+    ${fonGelir>0?`<tr><td style="font-size:11px;color:#a371f7">💜 FON GELİRİ (kara dahil)</td><td style="font-weight:700;color:#a371f7;text-align:right">${fTL(fonGelir)}</td><td></td></tr>`:''}
     </tbody>`;
 
   document.getElementById("gider-table").innerHTML = `
-    <thead><tr><th>Tür</th><th>Gün</th><th>Tutar</th><th></th></tr></thead>
+    <thead><tr><th>Tür</th><th>Gün</th><th style="text-align:right">Tutar</th><th></th></tr></thead>
     <tbody>${m.gider.map((g,i)=>`<tr>
-      <td><input class="td-input" value="${g.tur}" onchange="updateGider(${i},'tur',this.value)"></td>
+      <td style="font-size:13px">${g.tur}</td>
       <td style="color:#8b949e;font-size:12px">${g.gun||"—"}</td>
-      <td><input class="td-input" type="number" value="${g.ode}" onchange="updateGider(${i},'ode',this.value)" style="color:#f85149"></td>
-      <td><button class="btn btn-danger" onclick="deleteGider(${i})">🗑</button></td>
+      <td style="text-align:right;font-weight:600;color:#f85149;font-size:13px">${fTL(g.ode)}</td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-secondary" style="padding:3px 7px;font-size:11px;margin-right:3px" onclick="openGiderGuncelleModal(${i})" title="Düzenle">✏️</button>
+        <button class="btn btn-danger" style="padding:3px 7px;font-size:11px" onclick="deleteGider(${i})" title="Sil">🗑</button>
+      </td>
     </tr>`).join("")}
-    <tr><td colspan="2" style="font-weight:700">TOPLAM</td><td style="font-weight:700;color:#f85149">${fTL(totalGd)}</td><td></td></tr></tbody>`;
+    <tr><td colspan="2" style="font-weight:700">TOPLAM</td><td style="font-weight:700;color:#f85149;text-align:right">${fTL(totalGd)}</td><td></td></tr></tbody>`;
 
   document.getElementById("gider-modal-title").textContent = "➕ Yeni Gider — "+m.ad;
 }
@@ -2614,7 +2926,13 @@ function updateSermayeGen(monthKey, yeniSermaye){
 }
 
 function openGiderModal(){
-  document.getElementById("gider-modal-title").textContent="➕ Yeni Gider — "+(state.monthly[state.curMonth]?.ad||"");
+  if(!state.monthly[state.curMonth]){
+    const keys=Object.keys(state.monthly);
+    if(keys.length===0){notify("Önce + Ay Ekle ile ay oluşturun!", false);return;}
+    state.curMonth=keys[keys.length-1];
+    renderGelirGider();
+  }
+  document.getElementById("gider-modal-title").textContent="➕ Yeni Gider — "+state.monthly[state.curMonth].ad;
   document.getElementById("mg-tur").value="";
   document.getElementById("mg-ode").value="";
   document.getElementById("mg-gun").value="";
@@ -3551,11 +3869,13 @@ document.addEventListener('keydown', function(e){
   if(!active || active.tagName === 'TEXTAREA') return; // textarea'da Enter = yeni satır
   // Hangi modal açık?
   const modalMap = {
-    'trade-modal'    : saveTrade,
-    'gelir-modal'    : saveGelirModal,
-    'gider-modal'    : saveGider,
-    'ay-ekle-modal'  : saveAyEkle,
-    'ayarlar-modal'  : saveAyarlar,
+    'trade-modal'          : saveTrade,
+    'gelir-modal'          : saveGelirModal,
+    'gider-modal'          : saveGider,
+    'gelir-guncelle-modal' : saveGelirGuncelle,
+    'gider-guncelle-modal' : saveGiderGuncelle,
+    'ay-ekle-modal'        : saveAyEkle,
+    'ayarlar-modal'        : saveAyarlar,
   };
   for(const [id, fn] of Object.entries(modalMap)){
     const mel = document.getElementById(id);
